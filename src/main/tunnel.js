@@ -205,4 +205,4 @@ function createTunnel({ binDir, onLog = () => {} }) {
   };
 }
 
-module.exports = { createTunnel, parseTunnelUrl, assetFor, esperarAlcance, resolverPublico };
+module.exports = { createTunnel, parseTunnelUrl, assetFor, esperarAlcance, resolverPublico, download };

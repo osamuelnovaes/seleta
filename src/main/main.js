@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { createStore } = require('./store');
 const { createGalleryServer } = require('./server');
-const { createTunnel } = require('./tunnel');
+const { createTunnel, download } = require('./tunnel');
+const { checarAtualizacoes, compararVersoes } = require('./updates');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'seleta', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
@@ -18,6 +19,23 @@ let galleryServer;
 let localPort;
 let tunnel;
 let blockerId = null;
+const VERSAO = process.env.SELETA_FINGIR_VERSAO || app.getVersion();
+let atualizacao = null; // último resultado da checagem
+let baixando = null;
+
+function sistema() {
+  return { platform: process.platform, arch: process.arch, rosetta: !!app.runningUnderARM64Translation };
+}
+
+async function checar() {
+  try {
+    atualizacao = { ...(await checarAtualizacoes({ atual: VERSAO, sistema: sistema() })), checadoEm: new Date().toISOString(), erro: null };
+  } catch (e) {
+    atualizacao = { ...(atualizacao || { atual: VERSAO, disponivel: false, versoes: [], pendentes: [] }), erro: 'Não foi possível procurar atualizações agora (sem internet?).' };
+  }
+  send('atualizacao:estado', atualizacao);
+  return atualizacao;
+}
 
 function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
@@ -184,6 +202,40 @@ function registerIpc() {
     return { copiadas, faltando, destino };
   });
 
+  h('app:versao', async () => {
+    const cfg = store.getConfig();
+    const anterior = cfg.ultimaVersaoVista;
+    // Instalação nova: não mostra "o que mudou". Atualização: mostra uma vez.
+    if (!anterior) store.setConfig({ ultimaVersaoVista: VERSAO });
+    const atualizado = !!anterior && compararVersoes(VERSAO, anterior) > 0;
+    return { versao: VERSAO, atualizadoDe: atualizado ? anterior : null };
+  });
+  h('app:novidadesVistas', () => store.setConfig({ ultimaVersaoVista: VERSAO }) && true);
+  h('atualizacoes:estado', () => atualizacao || checar());
+  h('atualizacoes:checar', () => checar());
+  h('atualizacoes:baixar', async () => {
+    if (baixando) return baixando;
+    const a = atualizacao?.disponivel ? atualizacao.arquivo : null;
+    if (!a) throw new Error('Nenhuma atualização para baixar.');
+    const destino = path.join(app.getPath('downloads'), a.nome);
+    baixando = (async () => {
+      const tmp = `${destino}.baixando`;
+      await download(a.url, tmp, (p) => send('atualizacao:progresso', p));
+      fs.renameSync(tmp, destino);
+      const erro = await shell.openPath(destino);
+      if (erro) throw new Error(erro);
+      if (process.platform === 'win32') setTimeout(() => { app.isQuitting = true; app.quit(); }, 1500);
+      return { caminho: destino, plataforma: process.platform };
+    })().finally(() => {
+      baixando = null;
+    });
+    return baixando;
+  });
+  h('app:sair', () => {
+    app.isQuitting = true;
+    app.quit();
+  });
+
   h('abrirExterno', (url) => {
     if (/^https:\/\//.test(String(url))) shell.openExternal(url);
   });
@@ -234,6 +286,8 @@ app.whenReady().then(async () => {
 
   registerIpc();
   createWindow();
+  setTimeout(checar, 4000);
+  setInterval(checar, 6 * 60 * 60 * 1000);
 });
 
 app.on('second-instance', () => {

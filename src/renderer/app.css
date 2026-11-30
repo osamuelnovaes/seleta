@@ -136,6 +136,28 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--linh
 .exemplo { width: 100%; height: auto; border-radius: 10px; margin-top: 8px; display: block; }
 .logo-info { color: var(--suave); font-size: 12px; }
 
+.aviso-atualizacao {
+  all: unset; cursor: pointer; display: flex; gap: 10px; align-items: center;
+  padding: 10px 12px; border-radius: 12px; background: rgba(180,83,42,.1); border: 1px solid rgba(180,83,42,.35);
+}
+.aviso-atualizacao:hover { background: rgba(180,83,42,.16); }
+.aviso-atualizacao strong { display: block; color: var(--destaque-escuro); font-size: 13px; }
+.aviso-atualizacao small { color: var(--suave); font-size: 12px; }
+.aviso-atualizacao .estrela { font-size: 18px; }
+.btn-atualizacoes { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.versao-app { color: var(--suave); font-weight: 400; font-size: 12px; }
+.ponto-novo { width: 8px; height: 8px; border-radius: 50%; background: var(--destaque); }
+.destaque-atualizacao { border-color: var(--destaque); box-shadow: 0 0 0 3px rgba(180,83,42,.1); }
+.versao-bloco { padding: 12px 0; border-top: 1px solid var(--linha); }
+.versao-bloco:first-of-type { border-top: 0; }
+.versao-bloco h3 { font-size: 14px; margin: 0 0 6px; display: flex; gap: 8px; align-items: center; }
+.versao-bloco h3 small { color: var(--suave); font-weight: 400; }
+.lista-novidades { margin: 0; padding-left: 20px; line-height: 1.7; }
+.passos-mac { margin-top: 14px; padding: 14px; border-radius: 10px; background: #faf6ef; }
+.passos-mac ol { margin: 8px 0 12px; padding-left: 20px; line-height: 1.7; }
+.modal { position: fixed; inset: 0; z-index: 30; background: rgba(20,18,15,.45); display: grid; place-items: center; padding: 20px; }
+.modal-caixa { background: #fff; border-radius: 16px; padding: 24px; width: min(480px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.modal-caixa h2 { font: 600 20px Georgia, serif; margin: 0 0 12px; }
 .aviso {
   position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); max-width: 560px;
   background: var(--tinta); color: #fff; padding: 11px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2);

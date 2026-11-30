@@ -42,6 +42,7 @@ const DEFAULT_CONFIG = {
   marcaOpacidade: 0.35,
   logo: null, // nome do arquivo do logo dentro de <base>
   tamanhoPrevia: 1280,
+  ultimaVersaoVista: null,
 };
 
 function createStore(baseDir) {

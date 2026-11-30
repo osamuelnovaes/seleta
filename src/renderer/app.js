@@ -70,6 +70,7 @@
   // ---------- telas ----------
   function telaVazia() {
     estado.atual = null;
+    estado.tela = null;
     principal.replaceChildren(
       el(
         'section',
@@ -92,6 +93,7 @@
 
   function telaNova() {
     estado.atual = null;
+    estado.tela = null;
     atualizarLista();
     const titulo = el('input', { name: 'titulo', required: true, maxlength: 80, placeholder: 'Ensaio gestante — Ana' });
     const cliente = el('input', { name: 'cliente', maxlength: 80, placeholder: 'Ana Souza' });
@@ -122,6 +124,7 @@
 
   async function telaConfig() {
     estado.atual = null;
+    estado.tela = null;
     atualizarLista();
     let cfg = await seleta.config.obter();
     let logoSrc = await seleta.config.logoDados();
@@ -225,6 +228,7 @@
 
   async function abrirGaleria(id) {
     estado.atual = id;
+    estado.tela = null;
     const g = await seleta.galerias.obter(id);
     if (!g) return telaVazia();
     await atualizarLista();
@@ -487,7 +491,139 @@
     );
   }
 
+  // ---------- atualizações ----------
+  const dataCurta = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) : '');
+
+  function mostrarAvisoAtualizacao(a) {
+    estado.atualizacao = a;
+    const tem = !!a?.disponivel;
+    $('#aviso-atualizacao').hidden = !tem;
+    $('#ponto-atualizacao').hidden = !tem;
+    if (tem) $('#aviso-versao').textContent = a.ultima;
+    if (estado.tela === 'atualizacoes') telaAtualizacoes();
+  }
+
+  function listaNovidades(itens) {
+    return itens.length
+      ? el('ul', { class: 'lista-novidades' }, ...itens.map((t) => el('li', { texto: t })))
+      : el('p', { class: 'nota', texto: 'Correções e melhorias internas.' });
+  }
+
+  async function telaAtualizacoes() {
+    estado.atual = null;
+    estado.tela = 'atualizacoes';
+    atualizarLista();
+    const a = estado.atualizacao || (await seleta.atualizacoes.estado());
+    estado.atualizacao = a;
+    const sistema = navigator.userAgent.includes('Windows') ? 'win' : 'mac';
+
+    const topo = el('section', { class: `cartao${a.disponivel ? ' destaque-atualizacao' : ''}` });
+    if (a.disponivel) {
+      const progresso = el('div', { class: 'progresso', hidden: true }, el('div', { class: 'barra' }), el('span', { class: 'progresso-texto' }));
+      const btn = el('button', {
+        class: 'btn btn-primario',
+        texto: a.arquivo ? `Baixar e instalar a versão ${a.ultima}` : 'Abrir página de download',
+        onclick: async () => {
+          if (!a.arquivo) return seleta.abrirExterno(a.pagina);
+          btn.disabled = true;
+          progresso.hidden = false;
+          $('.progresso-texto', progresso).textContent = 'Baixando…';
+          const off = seleta.eventos.atualizacaoProgresso((p) => {
+            $('.barra', progresso).style.width = `${Math.round(p * 100)}%`;
+            $('.progresso-texto', progresso).textContent = `Baixando… ${Math.round(p * 100)}%`;
+          });
+          try {
+            const r = await seleta.atualizacoes.baixar();
+            $('.barra', progresso).style.width = '100%';
+            if (r.plataforma === 'darwin') {
+              topo.append(
+                el(
+                  'div',
+                  { class: 'passos-mac' },
+                  el('strong', { texto: 'Quase lá! Uma janela do instalador abriu:' }),
+                  el('ol', {}, el('li', { texto: 'Clique em “Fechar o Seleta agora” aqui embaixo.' }), el('li', { texto: 'Na janela que abriu, arraste o Seleta para a pasta Aplicativos e escolha “Substituir”.' }), el('li', { texto: 'Abra o Seleta de novo. Suas galerias continuam lá.' })),
+                  el('button', { class: 'btn btn-primario', texto: 'Fechar o Seleta agora', onclick: () => seleta.app.sair() })
+                )
+              );
+              $('.progresso-texto', progresso).textContent = `Baixado em Downloads: ${r.caminho.split(/[\\/]/).pop()}`;
+            } else {
+              $('.progresso-texto', progresso).textContent = 'Abrindo o instalador… o Seleta vai fechar para atualizar.';
+            }
+          } catch (e) {
+            btn.disabled = false;
+            $('.progresso-texto', progresso).textContent = 'Não deu para baixar. Tente de novo ou use a página de download.';
+            avisar(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'erro');
+          } finally {
+            off();
+          }
+        },
+      });
+      topo.append(
+        el('div', { class: 'linha-entre' }, el('h2', { texto: `Nova versão disponível: ${a.ultima}` }), el('span', { class: 'pill pill-destaque', texto: `você tem a ${a.atual}` })),
+        ...a.pendentes.map((v) => el('div', { class: 'versao-bloco' }, el('h3', {}, `O que há de novo na ${v.versao}`, el('small', { texto: dataCurta(v.data) })), listaNovidades(v.novidades))),
+        el('div', { class: 'acoes' }, btn, el('button', { class: 'btn btn-fantasma', texto: 'Ver no GitHub', onclick: () => seleta.abrirExterno(a.pagina) })),
+        progresso,
+        el('p', { class: 'nota', texto: sistema === 'mac' ? 'O arquivo certo para o seu Mac é escolhido automaticamente. Suas galerias e configurações não são apagadas.' : 'O instalador abre sozinho e o Seleta fecha para atualizar. Suas galerias e configurações não são apagadas.' })
+      );
+    } else {
+      topo.append(
+        el('div', { class: 'linha-entre' }, el('h2', { texto: 'Você está na versão mais recente' }), el('span', { class: 'pill pill-verde', texto: `versão ${a.atual}` })),
+        el('p', { class: 'nota', texto: a.erro || (a.checadoEm ? `Última verificação: ${dataHora(a.checadoEm)}. O Seleta procura atualizações sozinho ao abrir e a cada 6 horas.` : '') }),
+        el('div', { class: 'acoes' }, el('button', {
+          class: 'btn',
+          texto: 'Procurar atualizações agora',
+          onclick: async (e) => {
+            e.target.disabled = true;
+            e.target.textContent = 'Procurando…';
+            mostrarAvisoAtualizacao(await seleta.atualizacoes.checar());
+            if (!estado.atualizacao.disponivel) avisar(estado.atualizacao.erro || 'Nenhuma atualização nova.', estado.atualizacao.erro ? 'erro' : 'ok');
+            telaAtualizacoes();
+          },
+        }))
+      );
+    }
+
+    const historico = el(
+      'section',
+      { class: 'cartao' },
+      el('h2', { texto: 'Histórico de novidades' }),
+      ...(a.versoes || []).map((v) =>
+        el('div', { class: 'versao-bloco' }, el('h3', {}, `Versão ${v.versao}`, v.versao === a.atual ? el('span', { class: 'pill pill-verde', texto: 'instalada' }) : null, el('small', { texto: dataCurta(v.data) })), listaNovidades(v.novidades))
+      )
+    );
+    if (!(a.versoes || []).length) historico.append(el('p', { class: 'nota', texto: 'Sem conexão para carregar o histórico agora.' }));
+
+    principal.replaceChildren(el('section', { class: 'tela' }, el('h1', { texto: 'Atualizações' }), el('p', { class: 'sub', texto: `Seleta versão ${a.atual}` }), topo, historico));
+  }
+
+  function cmpVersao(a, b) {
+    const pa = String(a).split('.').map(Number);
+    const pb = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
+    return 0;
+  }
+
+  // Depois de atualizar, mostra uma vez o que mudou.
+  async function mostrarNovidadesSeAtualizou() {
+    const v = await seleta.app.versao();
+    $('#versao-app').textContent = `v${v.versao}`;
+    if (!v.atualizadoDe) return;
+    const a = await seleta.atualizacoes.estado();
+    const desta = (a.versoes || []).filter((x) => cmpVersao(x.versao, v.atualizadoDe) > 0 && cmpVersao(x.versao, v.versao) <= 0);
+    $('#modal-novidades-titulo').textContent = `Seleta atualizado para a versão ${v.versao} 🎉`;
+    const itens = desta.flatMap((x) => x.novidades);
+    $('#modal-novidades-lista').replaceChildren(...(itens.length ? itens : ['Correções e melhorias internas.']).map((t) => el('li', { texto: t })));
+    $('#modal-novidades').hidden = false;
+  }
+  $('#modal-novidades-ok').addEventListener('click', async () => {
+    $('#modal-novidades').hidden = true;
+    await seleta.app.novidadesVistas();
+  });
+
   // ---------- eventos ----------
+  $('#btn-atualizacoes').addEventListener('click', telaAtualizacoes);
+  $('#aviso-atualizacao').addEventListener('click', telaAtualizacoes);
+  seleta.eventos.atualizacao(mostrarAvisoAtualizacao);
   $('#btn-nova').addEventListener('click', telaNova);
   $('#btn-config').addEventListener('click', telaConfig);
   seleta.eventos.tunelMudou((s) => {
@@ -508,6 +644,8 @@
 
   (async () => {
     estado.tunel = await seleta.link.estadoTunel();
+    mostrarNovidadesSeAtualizou().catch(() => {});
+    seleta.atualizacoes.estado().then(mostrarAvisoAtualizacao).catch(() => {});
     atualizarStatusTunel();
     await atualizarLista();
     if (estado.galerias.length) abrirGaleria(estado.galerias[0].id);

@@ -36,11 +36,15 @@ contextBridge.exposeInMainWorld('seleta', {
     estadoTunel: call('tunel:estado'),
   },
   selecao: { exportar: call('selecao:exportar') },
+  app: { versao: call('app:versao'), novidadesVistas: call('app:novidadesVistas'), sair: call('app:sair') },
+  atualizacoes: { estado: call('atualizacoes:estado'), checar: call('atualizacoes:checar'), baixar: call('atualizacoes:baixar') },
   abrirExterno: call('abrirExterno'),
   eventos: {
     tunelMudou: on('tunel:mudou'),
     tunelBaixando: on('tunel:baixando'),
     selecaoNova: on('selecao:nova'),
     abrirGaleria: on('abrir:galeria'),
+    atualizacao: on('atualizacao:estado'),
+    atualizacaoProgresso: on('atualizacao:progresso'),
   },
 });

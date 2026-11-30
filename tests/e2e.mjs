@@ -102,7 +102,13 @@ await win.screenshot({ path: path.join(saida, '2-galeria.png') });
 
 // Criar link (túnel real)
 await win.click('text=Criar link');
-await win.waitForSelector('.url input', { timeout: 180000 });
+try {
+  await win.waitForSelector('.url input', { timeout: 180000 });
+} catch (e) {
+  await win.screenshot({ path: path.join(saida, '3-link-falhou.png') }).catch(() => {});
+  log('tela quando o link falhou:', (await win.evaluate(() => document.body.innerText).catch(() => '')).replace(/\s+/g, ' ').slice(0, 600));
+  throw e;
+}
 const url = await win.inputValue('.url input');
 log('LINK:', url);
 fs.writeFileSync(path.join(saida, 'link.txt'), url);

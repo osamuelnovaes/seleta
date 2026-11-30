@@ -81,7 +81,6 @@ jobs:
         shell: bash
         env:
           SELETA_CLIENTE_AUTO: '1'
-          DEBUG: 'pw:browser*'
         run: node tests/e2e.mjs teste/fotos teste/saida
 
       - uses: actions/upload-artifact@v4

@@ -1,3 +1,6 @@
+// Seleta — Copyright © 2026 Samuel Novaes. https://github.com/osamuelnovaes/seleta
+// Licença: PolyForm Strict 1.0.0 com permissões adicionais (LICENSE e LICENCA.md).
+// Proibido vender, redistribuir, modificar ou usar este código como base para outro sistema.
 // Monta as notas da Release: "O que há de novo" (de NOVIDADES.md) + "Qual arquivo baixar?".
 // Uso: node scripts/notas-release.js 0.2.0 > notas.md
 const fs = require('node:fs');

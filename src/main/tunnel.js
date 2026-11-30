@@ -1,3 +1,6 @@
+// Seleta — Copyright © 2026 Samuel Novaes. https://github.com/osamuelnovaes/seleta
+// Licença: PolyForm Strict 1.0.0 com permissões adicionais (LICENSE e LICENCA.md).
+// Proibido vender, redistribuir, modificar ou usar este código como base para outro sistema.
 // Túnel grátis da Cloudflare (Quick Tunnel): sem conta, gera um https://xxxx.trycloudflare.com
 // que aponta para o servidor local da galeria. O programa `cloudflared` é baixado do
 // GitHub oficial da Cloudflare na primeira vez que o fotógrafo clica em "Criar link".

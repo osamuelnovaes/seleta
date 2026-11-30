@@ -1,3 +1,6 @@
+// Seleta — Copyright © 2026 Samuel Novaes. https://github.com/osamuelnovaes/seleta
+// Licença: PolyForm Strict 1.0.0 com permissões adicionais (LICENSE e LICENCA.md).
+// Proibido vender, redistribuir, modificar ou usar este código como base para outro sistema.
 // Atualizações: consulta as Releases públicas do GitHub, compara com a versão instalada,
 // mostra as novidades de cada versão e escolhe o instalador certo para este computador.
 const REPO = 'osamuelnovaes/seleta';
@@ -73,7 +76,7 @@ function resumirReleases(releases, atual, sistema) {
 
 async function checarAtualizacoes({ atual, sistema, fetchImpl = fetch }) {
   const r = await fetchImpl(`https://api.github.com/repos/${REPO}/releases?per_page=20`, {
-    headers: { accept: 'application/vnd.github+json', 'user-agent': `Seleta/${atual}` },
+    headers: { accept: 'application/vnd.github+json', 'user-agent': `Seleta/${atual} (+c8e58f5e0d32)` },
   });
   if (!r.ok) throw new Error(`GitHub respondeu ${r.status}`);
   return resumirReleases(await r.json(), atual, sistema);

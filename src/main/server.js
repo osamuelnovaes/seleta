@@ -1,3 +1,6 @@
+// Seleta — Copyright © 2026 Samuel Novaes. https://github.com/osamuelnovaes/seleta
+// Licença: PolyForm Strict 1.0.0 com permissões adicionais (LICENSE e LICENCA.md).
+// Proibido vender, redistribuir, modificar ou usar este código como base para outro sistema.
 // Servidor da galeria do cliente. Roda no computador do fotógrafo, só em 127.0.0.1;
 // o túnel da Cloudflare é que leva o cliente até aqui.
 // Ele só entrega PRÉVIAS (pequenas, com marca d'água e embaralhadas). Originais nunca.

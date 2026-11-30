@@ -5,7 +5,7 @@
   "description": "Galeria de seleção de fotos com marca d'água, servida do computador do fotógrafo por um túnel.",
   "main": "src/main/main.js",
   "author": "Samuel Novaes",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "scripts": {
     "start": "electron .",

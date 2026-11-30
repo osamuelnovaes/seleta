@@ -1,3 +1,6 @@
+// Seleta — Copyright © 2026 Samuel Novaes. https://github.com/osamuelnovaes/seleta
+// Licença: PolyForm Strict 1.0.0 com permissões adicionais (LICENSE e LICENCA.md).
+// Proibido vender, redistribuir, modificar ou usar este código como base para outro sistema.
 /* global seleta, SeletaProcessamento */
 (function () {
   const $ = (s, r = document) => r.querySelector(s);
@@ -700,6 +703,7 @@
   seleta.eventos.abrirAtualizacoes(() => telaAtualizacoes());
   $('#btn-nova').addEventListener('click', telaNova);
   $('#btn-config').addEventListener('click', telaConfig);
+  $('#link-licenca').addEventListener('click', () => seleta.abrirExterno('https://github.com/osamuelnovaes/seleta/blob/main/LICENCA.md'));
   seleta.eventos.tunelMudou((s) => {
     estado.tunel = s;
     atualizarStatusTunel();

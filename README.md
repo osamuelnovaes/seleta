@@ -2,7 +2,7 @@
 
 **Galeria de seleção de fotos para fotógrafos.** O fotógrafo coloca as fotos do cliente no app, o app aplica a marca d’água e gera um link. O cliente abre o link no celular, escolhe as favoritas e envia. A seleção chega no app, com o nome do arquivo original de cada foto.
 
-- Grátis e de código aberto (MIT).
+- Grátis para usar, inclusive no trabalho com seus clientes. O código é público, mas não pode ser vendido, copiado nem usado para criar outro sistema (veja [Licença](#licença)).
 - Funciona no **Windows** e no **Mac**.
 - **Sem servidor, sem conta e sem mensalidade.** O próprio computador do fotógrafo serve a galeria por um túnel seguro e grátis da Cloudflare.
 - **Os originais nunca saem do seu computador.** O cliente só recebe prévias pequenas, com marca d’água e embaralhadas.
@@ -94,6 +94,17 @@ git tag v0.1.0 && git push origin v0.1.0
 
 O GitHub Actions gera os instaladores do Mac e do Windows e cria a Release sozinho.
 
+## Contribuir
+
+Issues e pull requests são bem-vindos. Veja como enviar em [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+
 ## Licença
 
-MIT. O `cloudflared` é da Cloudflare (Apache 2.0) e é baixado direto do GitHub oficial deles. O Quick Tunnel é um serviço gratuito da Cloudflare, sem garantia de disponibilidade.
+Copyright © 2026 Samuel Novaes. O Seleta usa a [PolyForm Strict License 1.0.0](./LICENSE) com permissões adicionais. O resumo em português e as permissões estão em [`LICENCA.md`](./LICENCA.md).
+
+- **Pode:** usar de graça, inclusive no seu trabalho de fotógrafo com clientes pagantes, e alterar o código só para enviar pull requests a este repositório.
+- **Não pode:** vender, redistribuir, dizer que é seu, modificar ou usar o código, ou parte dele, para criar outro sistema.
+
+As versões 0.1.1, 0.2.0 e 0.2.1 foram publicadas sob a licença MIT e continuam com ela para quem já as obteve.
+
+O `cloudflared` é da Cloudflare (Apache 2.0) e é baixado direto do GitHub oficial deles. O Quick Tunnel é um serviço gratuito da Cloudflare, sem garantia de disponibilidade.

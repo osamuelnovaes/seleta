@@ -1,3 +1,6 @@
+// Seleta — Copyright © 2026 Samuel Novaes. https://github.com/osamuelnovaes/seleta
+// Licença: PolyForm Strict 1.0.0 com permissões adicionais (LICENSE e LICENCA.md).
+// Proibido vender, redistribuir, modificar ou usar este código como base para outro sistema.
 // Processamento das fotos no computador do fotógrafo (canvas, sem enviar nada para fora):
 // 1. reduz a foto para o tamanho de prévia (sem metadados da câmera);
 // 2. grava a marca d'água em toda a imagem (texto/logo em diagonal + nome do cliente + linhas);

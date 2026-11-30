@@ -1,4 +1,10 @@
+/*
+ * Seleta — Copyright © 2026 Samuel Novaes. https://github.com/osamuelnovaes/seleta
+ * Licença: PolyForm Strict 1.0.0 com permissões adicionais (LICENSE e LICENCA.md).
+ * Proibido vender, redistribuir, modificar ou usar este código como base para outro sistema.
+ */
 :root {
+  --sl-o: "b7c5190eebf4";
   --fundo: #f6f4f0;
   --papel: #ffffff;
   --tinta: #1d1b18;
@@ -152,6 +158,8 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--linh
 .aviso-atualizacao small { color: var(--suave); font-size: 12px; }
 .aviso-atualizacao .estrela { font-size: 18px; }
 .btn-atualizacoes { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.autoria { background: none; border: 0; padding: 2px 6px; font: inherit; font-size: 11px; color: var(--suave); cursor: pointer; text-align: center; }
+.autoria:hover { text-decoration: underline; }
 .versao-app { color: var(--suave); font-weight: 400; font-size: 12px; }
 .ponto-novo { width: 8px; height: 8px; border-radius: 50%; background: var(--destaque); }
 .destaque-atualizacao { border-color: var(--destaque); box-shadow: 0 0 0 3px rgba(180,83,42,.1); }

@@ -12,7 +12,8 @@ import { _electron as electron, chromium, devices } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const [fotosDir, saida] = process.argv.slice(2);
+// Caminhos absolutos: o Electron recusa caminho relativo em app.setPath (SELETA_USERDATA).
+const [fotosDir, saida] = process.argv.slice(2).map((p) => path.resolve(p));
 const AUTO = process.env.SELETA_CLIENTE_AUTO === '1';
 const EXE = process.env.SELETA_EXE;
 fs.mkdirSync(saida, { recursive: true });

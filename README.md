@@ -13,11 +13,13 @@
 
 Vá em **[Releases](https://github.com/osamuelnovaes/seleta/releases/latest)** e baixe o arquivo do seu sistema:
 
-| Sistema | Arquivo |
+| Seu computador | Baixe este arquivo |
 |---|---|
-| Mac com chip Apple (M1, M2, M3…) | `Seleta-x.y.z-mac-arm64.dmg` |
-| Mac com Intel | `Seleta-x.y.z-mac-x64.dmg` |
-| Windows 10/11 | `Seleta-x.y.z-win-x64.exe` |
+| 🍎 Mac com chip Apple (M1, M2, M3, M4) | `Seleta-x.y.z-Mac-Apple-Silicon-M1-M2-M3-M4.dmg` |
+| 🍎 Mac com processador Intel (mais antigos) | `Seleta-x.y.z-Mac-Intel.dmg` |
+| 🪟 Windows 10 ou 11 | `Seleta-x.y.z-Windows.exe` |
+
+**Não sabe qual é o seu Mac?** Menu  → **Sobre Este Mac**. “Chip Apple M…” = Apple Silicon. “Processador Intel” = Intel.
 
 ### Primeira vez abrindo (aviso de segurança)
 

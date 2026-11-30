@@ -1,20 +1,29 @@
 name: Release
 
-# Gera os instaladores do Mac (.dmg) e do Windows (.exe) e publica numa Release do GitHub.
-# Dispara quando uma tag "v*" é enviada (ex.: git tag v0.1.0 && git push --tags).
+# Gera os instaladores do Mac (Apple Silicon e Intel) e do Windows e publica numa Release.
+# Dispara com uma tag "v*" (git tag v0.1.2 && git push origin v0.1.2)
+# ou manualmente pelo Actions, informando a tag (refaz os arquivos daquela versão).
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da versão (ex.: v0.1.1)'
+        required: true
 
 permissions:
   contents: write
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
   testes:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ env.TAG }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
@@ -29,11 +38,53 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ env.TAG }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - name: Gerar e publicar instaladores
-        run: npx electron-builder --publish always
+      - run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instaladores-${{ matrix.os }}
+          path: |
+            dist/*.dmg
+            dist/*.exe
+          if-no-files-found: error
+
+  publicar:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      # Notas e script vêm do branch atual (vale também para refazer versões antigas).
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: brutos, merge-multiple: true }
+      - name: Nomes claros para cada computador
+        run: |
+          V="${TAG#v}"
+          mkdir saida
+          mv brutos/*-mac-arm64.dmg "saida/Seleta-$V-Mac-Apple-Silicon-M1-M2-M3-M4.dmg"
+          mv brutos/*-mac-x64.dmg   "saida/Seleta-$V-Mac-Intel.dmg"
+          mv brutos/*-win-x64.exe   "saida/Seleta-$V-Windows.exe"
+          ls -la saida
+      - name: Publicar a Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          V="${TAG#v}"
+          sed "s/{{V}}/$V/g" .github/release-notes.md > notas.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Seleta $V" --notes-file notas.md --latest
+            # deixa só os 3 instaladores (apaga .yml, .blockmap e nomes antigos)
+            gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r a; do
+              case "$a" in
+                "Seleta-$V-Mac-Apple-Silicon-M1-M2-M3-M4.dmg"|"Seleta-$V-Mac-Intel.dmg"|"Seleta-$V-Windows.exe") ;;
+                *) gh release delete-asset "$TAG" "$a" -y ;;
+              esac
+            done
+            gh release upload "$TAG" saida/* --clobber
+          else
+            gh release create "$TAG" saida/* --title "Seleta $V" --notes-file notas.md --latest
+          fi

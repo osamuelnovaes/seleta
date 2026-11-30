@@ -1,0 +1,91 @@
+name: Teste do instalador
+
+# Baixa os instaladores publicados numa Release, instala como um fotógrafo faria e usa o app
+# de verdade: cria galeria, gera o link pelo túnel, um "cliente" no celular escolhe fotos e envia,
+# a seleção chega e os originais são copiados.
+# Roda sozinho depois de cada Release e também manualmente pelo Actions (informando a tag).
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da versão (ex.: v0.2.1). Vazio = última Release.'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  instalar-e-usar:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            arquivo: '*-Windows.exe'
+          - os: macos-latest
+            arquivo: '*-Mac-Apple-Silicon-M1-M2-M3-M4.dmg'
+    runs-on: ${{ matrix.os }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install chromium
+
+      - name: Escolher a versão
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          if [ -z "$TAG" ] && [ "${{ github.event_name }}" = "workflow_run" ]; then TAG="${{ github.event.workflow_run.head_branch }}"; fi
+          if [ -z "$TAG" ]; then TAG=$(gh release view --json tagName --jq .tagName); fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "Versão testada: $TAG"
+
+      - name: Baixar o instalador
+        shell: bash
+        run: |
+          gh release download "$TAG" --pattern '${{ matrix.arquivo }}' --dir instalador
+          ls -la instalador
+
+      - name: Instalar no Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem instalador\*.exe | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName -ArgumentList '/S' -Wait
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Seleta\Seleta.exe'
+          if (-not (Test-Path $app)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Seleta.exe | Select-Object -First 5; throw "Seleta.exe não foi instalado em $app" }
+          $atalho = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Seleta.lnk'
+          Write-Host "Atalho na área de trabalho: $(Test-Path $atalho)"
+          "SELETA_EXE=$app" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Instalar no Mac
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          DMG=$(ls instalador/*.dmg | head -1)
+          hdiutil attach "$DMG" -nobrowse -mountpoint /Volumes/Seleta
+          cp -R /Volumes/Seleta/Seleta.app /Applications/
+          hdiutil detach /Volumes/Seleta
+          xattr -dr com.apple.quarantine /Applications/Seleta.app || true
+          codesign --verify --verbose /Applications/Seleta.app
+          echo "SELETA_EXE=/Applications/Seleta.app/Contents/MacOS/Seleta" >> "$GITHUB_ENV"
+
+      - name: Usar o app instalado (galeria, link, cliente no celular, seleção)
+        shell: bash
+        env:
+          SELETA_CLIENTE_AUTO: '1'
+        run: node tests/e2e.mjs teste/fotos teste/saida
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prints-${{ matrix.os }}
+          path: teste/saida/*.png
+          if-no-files-found: warn

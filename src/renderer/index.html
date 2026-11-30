@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' seleta: data: blob:; connect-src 'self' data: blob:; font-src 'self'"
+    />
+    <title>Seleta</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <aside class="lateral">
+      <div class="marca-app">
+        <span class="logo-app" aria-hidden="true">S</span>
+        <div>
+          <strong>Seleta</strong>
+          <small>Seleção de fotos</small>
+        </div>
+      </div>
+      <button class="btn btn-primario btn-bloco" id="btn-nova">+ Nova galeria</button>
+      <nav id="lista-galerias" class="lista-galerias" aria-label="Galerias"></nav>
+      <div class="lateral-rodape">
+        <div id="status-tunel" class="status-tunel" data-ativo="false">
+          <span class="ponto"></span><span class="texto">Nenhum link ligado</span>
+        </div>
+        <button class="btn btn-fantasma btn-bloco" id="btn-config">Marca d'água e estúdio</button>
+      </div>
+    </aside>
+    <main id="principal" class="principal"></main>
+    <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+    <script src="processamento.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

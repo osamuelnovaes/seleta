@@ -1,0 +1,46 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+const call = (name) => (...args) => ipcRenderer.invoke(name, ...args);
+const on = (channel) => (fn) => {
+  const listener = (_e, payload) => fn(payload);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+};
+
+contextBridge.exposeInMainWorld('seleta', {
+  config: {
+    obter: call('config:get'),
+    salvar: call('config:set'),
+    escolherLogo: call('config:escolherLogo'),
+    removerLogo: call('config:removerLogo'),
+    logoDados: call('config:logoDados'),
+  },
+  galerias: {
+    listar: call('galerias:listar'),
+    obter: call('galeria:obter'),
+    criar: call('galeria:criar'),
+    atualizar: call('galeria:atualizar'),
+    excluir: call('galeria:excluir'),
+    marcarVista: call('galeria:marcarVista'),
+  },
+  fotos: {
+    escolher: call('fotos:escolher'),
+    ler: call('fotos:ler'),
+    adicionar: call('fotos:adicionar'),
+    remover: call('fotos:remover'),
+    caminhoDoArquivo: (file) => webUtils.getPathForFile(file),
+  },
+  link: {
+    criar: call('link:criar'),
+    desligar: call('link:desligar'),
+    estadoTunel: call('tunel:estado'),
+  },
+  selecao: { exportar: call('selecao:exportar') },
+  abrirExterno: call('abrirExterno'),
+  eventos: {
+    tunelMudou: on('tunel:mudou'),
+    tunelBaixando: on('tunel:baixando'),
+    selecaoNova: on('selecao:nova'),
+    abrirGaleria: on('abrir:galeria'),
+  },
+});

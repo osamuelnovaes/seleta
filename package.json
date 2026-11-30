@@ -1,0 +1,85 @@
+{
+  "name": "seleta",
+  "productName": "Seleta",
+  "version": "0.1.0",
+  "description": "Galeria de seleção de fotos com marca d'água, servida do computador do fotógrafo por um túnel.",
+  "main": "src/main/main.js",
+  "author": "Samuel Novaes",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "dist": "electron-builder",
+    "e2e": "node tests/e2e.mjs",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "playwright": "^1.65.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/osamuelnovaes/seleta.git"
+  },
+  "build": {
+    "appId": "io.github.osamuelnovaes.seleta",
+    "productName": "Seleta",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "artifactName": "Seleta-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.photography",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "title": "Seleta"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Seleta"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Graphics"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "osamuelnovaes",
+      "repo": "seleta",
+      "releaseType": "release"
+    }
+  }
+}

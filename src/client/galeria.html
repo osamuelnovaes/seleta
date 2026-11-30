@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow, noimageindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Seleção de fotos</title>
+    <link rel="stylesheet" href="/static/galeria.css" />
+  </head>
+  <body>
+    <header class="topo">
+      <div class="topo-texto">
+        <span id="estudio" class="estudio"></span>
+        <h1 id="titulo">Carregando sua galeria…</h1>
+        <p id="ola" class="ola"></p>
+      </div>
+      <div class="filtros" role="tablist">
+        <button class="filtro ativo" data-filtro="todas" role="tab">Todas</button>
+        <button class="filtro" data-filtro="escolhidas" role="tab">Escolhidas <span id="cont-filtro">0</span></button>
+      </div>
+    </header>
+
+    <main>
+      <p id="erro" class="erro" hidden></p>
+      <div id="grade" class="grade"></div>
+    </main>
+
+    <footer id="barra" class="barra" hidden>
+      <div class="barra-info">
+        <strong id="qtd">0 fotos escolhidas</strong>
+        <span id="resumo-preco"></span>
+      </div>
+      <button id="btn-revisar" class="btn btn-primario" disabled>Revisar e enviar</button>
+    </footer>
+
+    <div id="visor" class="visor" hidden>
+      <div class="visor-topo">
+        <span id="visor-num"></span>
+        <button id="visor-fechar" class="icone" aria-label="Fechar">×</button>
+      </div>
+      <div class="visor-palco">
+        <button id="visor-ant" class="icone nav" aria-label="Foto anterior">‹</button>
+        <div class="visor-moldura"><canvas id="visor-canvas"></canvas><span class="escudo"></span></div>
+        <button id="visor-prox" class="icone nav" aria-label="Próxima foto">›</button>
+      </div>
+      <div class="visor-baixo">
+        <button id="visor-escolher" class="btn btn-escolher">♡ Escolher</button>
+        <input id="visor-comentario" maxlength="300" placeholder="Comentário para o fotógrafo (opcional)" />
+      </div>
+    </div>
+
+    <div id="revisao" class="modal" hidden>
+      <form id="form-envio" class="modal-caixa">
+        <h2>Enviar sua seleção</h2>
+        <p id="revisao-resumo" class="sub"></p>
+        <label class="campo"><span>Seu nome</span><input id="nome" required maxlength="80" autocomplete="name" /></label>
+        <label class="campo"><span>Recado para o fotógrafo (opcional)</span><textarea id="observacao" maxlength="1000" rows="3"></textarea></label>
+        <p id="envio-erro" class="erro" hidden></p>
+        <div class="acoes">
+          <button type="button" id="revisao-cancelar" class="btn">Voltar</button>
+          <button type="submit" id="btn-enviar" class="btn btn-primario">Enviar seleção</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="enviado" class="modal" hidden>
+      <div class="modal-caixa">
+        <h2>Seleção enviada! ✓</h2>
+        <p class="sub">O fotógrafo já recebeu suas escolhas. Você pode voltar e mudar até ele começar a editar — é só enviar de novo.</p>
+        <div class="acoes">
+          <a id="btn-whatsapp" class="btn btn-whats" target="_blank" rel="noopener noreferrer" hidden>Avisar no WhatsApp</a>
+          <button type="button" id="enviado-fechar" class="btn">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="protecao" class="protecao" hidden><p>Galeria protegida. Volte para a página para continuar escolhendo.</p></div>
+    <script src="/static/galeria.js"></script>
+  </body>
+</html>

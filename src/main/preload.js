@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('seleta', {
   },
   selecao: { exportar: call('selecao:exportar') },
   app: { versao: call('app:versao'), novidadesVistas: call('app:novidadesVistas'), sair: call('app:sair') },
+  avisos: { ativar: call('avisos:ativar'), abrirAoLigar: call('sistema:abrirAoLigar'), concluirBoasVindas: call('boasVindas:concluir') },
   atualizacoes: { estado: call('atualizacoes:estado'), checar: call('atualizacoes:checar'), baixar: call('atualizacoes:baixar') },
   abrirExterno: call('abrirExterno'),
   eventos: {
@@ -45,6 +46,7 @@ contextBridge.exposeInMainWorld('seleta', {
     selecaoNova: on('selecao:nova'),
     abrirGaleria: on('abrir:galeria'),
     atualizacao: on('atualizacao:estado'),
+    abrirAtualizacoes: on('abrir:atualizacoes'),
     atualizacaoProgresso: on('atualizacao:progresso'),
   },
 });

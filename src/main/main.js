@@ -34,7 +34,31 @@ async function checar() {
     atualizacao = { ...(atualizacao || { atual: VERSAO, disponivel: false, versoes: [], pendentes: [] }), erro: 'Não foi possível procurar atualizações agora (sem internet?).' };
   }
   send('atualizacao:estado', atualizacao);
+  avisarAtualizacaoNoSistema(atualizacao);
   return atualizacao;
+}
+
+// Aviso do sistema (central de notificações) uma vez por versão nova.
+function avisarAtualizacaoNoSistema(a) {
+  if (!a?.disponivel || !Notification.isSupported()) return;
+  const cfg = store.getConfig();
+  // Só depois que o fotógrafo ativou os avisos (senão o aviso se perde antes da permissão).
+  if (!cfg.avisosAtivados || cfg.ultimaVersaoNotificada === a.ultima) return;
+  const primeira = a.pendentes?.[0]?.novidades?.[0];
+  const n = new Notification({
+    title: `Nova versão do Seleta: ${a.ultima}`,
+    body: primeira ? `${primeira.slice(0, 120)}${primeira.length > 120 ? '…' : ''} Clique para ver tudo e atualizar.` : 'Clique para ver o que mudou e atualizar.',
+  });
+  n.on('click', () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
+    send('abrir:atualizacoes');
+  });
+  n.show();
+  store.setConfig({ ultimaVersaoNotificada: a.ultima });
 }
 
 function send(channel, payload) {
@@ -231,6 +255,22 @@ function registerIpc() {
     });
     return baixando;
   });
+  h('avisos:ativar', () => {
+    if (!Notification.isSupported()) return { suportado: false };
+    new Notification({
+      title: 'Avisos do Seleta ativados ✓',
+      body: 'Você vai ser avisado quando sair uma versão nova e quando um cliente enviar a seleção.',
+    }).show();
+    store.setConfig({ avisosAtivados: true });
+    // Se já existe versão nova esperando, avisa agora.
+    setTimeout(() => avisarAtualizacaoNoSistema(atualizacao), 2500);
+    return { suportado: true };
+  });
+  h('sistema:abrirAoLigar', (ativo) => {
+    if (typeof ativo === 'boolean' && app.isPackaged) app.setLoginItemSettings({ openAtLogin: ativo });
+    return { ativo: app.isPackaged ? app.getLoginItemSettings().openAtLogin : !!ativo, disponivel: app.isPackaged };
+  });
+  h('boasVindas:concluir', () => store.setConfig({ boasVindasVistas: true }) && true);
   h('app:sair', () => {
     app.isQuitting = true;
     app.quit();
@@ -240,6 +280,8 @@ function registerIpc() {
     if (/^https:\/\//.test(String(url))) shell.openExternal(url);
   });
 }
+
+if (process.platform === 'win32') app.setAppUserModelId('io.github.osamuelnovaes.seleta');
 
 app.whenReady().then(async () => {
   store = createStore(path.join(app.getPath('userData'), 'dados'));

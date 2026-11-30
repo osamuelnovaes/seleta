@@ -491,6 +491,79 @@
     );
   }
 
+  // ---------- boas-vindas (primeira coisa depois de instalar) ----------
+  function cartaoAvisos({ destaque = false, aoAtivar } = {}) {
+    const cartao = el('section', { class: `cartao avisos${destaque ? ' destaque-atualizacao' : ''}` });
+    const status = el('span', { class: 'pill', texto: '…' });
+    const btn = el('button', { class: 'btn btn-primario', texto: '🔔 Ativar avisos' });
+    const abrir = el('input', { type: 'checkbox' });
+    const linhaAbrir = el('label', { class: 'check' }, abrir, el('span', {}, el('strong', { texto: 'Abrir o Seleta quando o computador ligar' }), el('small', { texto: 'Recomendado: assim ele procura atualizações todo dia, mesmo se você esquecer de abrir.' })));
+    const pintar = (ativos) => {
+      status.textContent = ativos ? 'avisos ativados' : 'avisos desligados';
+      status.className = `pill ${ativos ? 'pill-verde' : 'pill-destaque'}`;
+      btn.textContent = ativos ? 'Enviar aviso de teste' : '🔔 Ativar avisos';
+      btn.className = ativos ? 'btn' : 'btn btn-primario';
+    };
+    btn.addEventListener('click', async () => {
+      const r = await seleta.avisos.ativar();
+      if (!r.suportado) return avisar('Este computador não permite avisos do sistema. Você ainda verá as atualizações aqui no app.', 'erro');
+      pintar(true);
+      avisar('Pronto! Se o computador perguntar, clique em “Permitir”.');
+      aoAtivar && aoAtivar();
+    });
+    abrir.addEventListener('change', async () => {
+      const r = await seleta.avisos.abrirAoLigar(abrir.checked);
+      abrir.checked = r.ativo;
+    });
+    (async () => {
+      const cfg = await seleta.config.obter();
+      pintar(cfg.avisosAtivados);
+      const r = await seleta.avisos.abrirAoLigar();
+      abrir.checked = r.ativo;
+      linhaAbrir.hidden = !r.disponivel;
+    })();
+    cartao.append(
+      el('div', { class: 'linha-entre' }, el('h2', { texto: 'Avisos no computador' }), status),
+      el('p', { class: 'nota', texto: 'O Seleta avisa na central de notificações quando sair uma versão nova (com o que mudou) e quando um cliente enviar a seleção.' }),
+      el('div', { class: 'acoes' }, btn),
+      linhaAbrir
+    );
+    return cartao;
+  }
+
+  async function telaBoasVindas() {
+    estado.atual = null;
+    estado.tela = 'boasvindas';
+    const continuar = el('button', {
+      class: 'btn btn-primario',
+      texto: 'Continuar',
+      onclick: async () => {
+        await seleta.avisos.concluirBoasVindas();
+        estado.galerias.length ? abrirGaleria(estado.galerias[0].id) : telaConfig();
+      },
+    });
+    const pular = el('button', {
+      class: 'btn btn-fantasma',
+      texto: 'Agora não',
+      onclick: async () => {
+        await seleta.avisos.concluirBoasVindas();
+        estado.galerias.length ? abrirGaleria(estado.galerias[0].id) : telaVazia();
+      },
+    });
+    principal.replaceChildren(
+      el(
+        'section',
+        { class: 'tela boas-vindas' },
+        el('span', { class: 'passo', texto: 'Passo 1 de 2' }),
+        el('h1', { texto: 'Bem-vindo ao Seleta 👋' }),
+        el('p', { class: 'sub', texto: 'Antes de tudo, ative os avisos. Assim você nunca perde uma atualização nem uma seleção de cliente.' }),
+        cartaoAvisos({ destaque: true, aoAtivar: () => continuar.focus() }),
+        el('div', { class: 'acoes' }, continuar, pular),
+        el('p', { class: 'nota', texto: 'Depois vem o passo 2: sua marca d’água. Você pode mudar os avisos quando quiser em Atualizações.' })
+      )
+    );
+  }
+
   // ---------- atualizações ----------
   const dataCurta = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) : '');
 
@@ -593,7 +666,7 @@
     );
     if (!(a.versoes || []).length) historico.append(el('p', { class: 'nota', texto: 'Sem conexão para carregar o histórico agora.' }));
 
-    principal.replaceChildren(el('section', { class: 'tela' }, el('h1', { texto: 'Atualizações' }), el('p', { class: 'sub', texto: `Seleta versão ${a.atual}` }), topo, historico));
+    principal.replaceChildren(el('section', { class: 'tela' }, el('h1', { texto: 'Atualizações' }), el('p', { class: 'sub', texto: `Seleta versão ${a.atual}` }), topo, cartaoAvisos(), historico));
   }
 
   function cmpVersao(a, b) {
@@ -624,6 +697,7 @@
   $('#btn-atualizacoes').addEventListener('click', telaAtualizacoes);
   $('#aviso-atualizacao').addEventListener('click', telaAtualizacoes);
   seleta.eventos.atualizacao(mostrarAvisoAtualizacao);
+  seleta.eventos.abrirAtualizacoes(() => telaAtualizacoes());
   $('#btn-nova').addEventListener('click', telaNova);
   $('#btn-config').addEventListener('click', telaConfig);
   seleta.eventos.tunelMudou((s) => {
@@ -648,7 +722,9 @@
     seleta.atualizacoes.estado().then(mostrarAvisoAtualizacao).catch(() => {});
     atualizarStatusTunel();
     await atualizarLista();
-    if (estado.galerias.length) abrirGaleria(estado.galerias[0].id);
+    const cfg = await seleta.config.obter();
+    if (!cfg.boasVindasVistas) telaBoasVindas();
+    else if (estado.galerias.length) abrirGaleria(estado.galerias[0].id);
     else telaVazia();
   })();
 })();

@@ -43,6 +43,9 @@ const DEFAULT_CONFIG = {
   logo: null, // nome do arquivo do logo dentro de <base>
   tamanhoPrevia: 1280,
   ultimaVersaoVista: null,
+  boasVindasVistas: false,
+  avisosAtivados: false,
+  ultimaVersaoNotificada: null,
 };
 
 function createStore(baseDir) {

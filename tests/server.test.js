@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createStore } = require('../src/main/store');
 const { createGalleryServer, createLimiter } = require('../src/main/server');
-const { parseTunnelUrl, assetFor } = require('../src/main/tunnel');
+const { parseTunnelUrl, assetFor, esperarAlcance } = require('../src/main/tunnel');
 
 const clientDir = path.join(__dirname, '..', 'src', 'client');
 
@@ -187,4 +187,31 @@ test('escolhe o binário certo para cada sistema', () => {
   assert.equal(assetFor('darwin', 'x64').asset, 'cloudflared-darwin-amd64.tgz');
   assert.equal(assetFor('win32', 'x64').asset, 'cloudflared-windows-amd64.exe');
   assert.equal(assetFor('win32', 'x64').bin, 'cloudflared.exe');
+});
+
+test('/saude responde para a verificação do túnel', async () => {
+  const t = await montar();
+  try {
+    const r = await fetch(`${t.base}/saude`);
+    assert.equal(r.status, 200);
+    assert.equal(await r.text(), 'ok');
+  } finally {
+    await t.srv.close();
+  }
+});
+
+test('só entrega o link depois que o DNS público e o túnel respondem', async () => {
+  const chamadas = [];
+  let n = 0;
+  const ok = await esperarAlcance('https://abc-def.trycloudflare.com', {
+    intervaloMs: 0,
+    esperar: async () => {},
+    resolver: async (host) => { chamadas.push(host); n++; return n < 3 ? null : '104.16.230.132'; },
+    testar: async (_u, ip) => n >= 4 && ip === '104.16.230.132',
+  });
+  assert.equal(ok, true);
+  assert.equal(n, 4);
+  assert.equal(chamadas[0], 'abc-def.trycloudflare.com');
+  const falhou = await esperarAlcance('https://x-y.trycloudflare.com', { tentativas: 3, esperar: async () => {}, resolver: async () => null, testar: async () => true });
+  assert.equal(falhou, false);
 });

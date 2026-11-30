@@ -127,6 +127,7 @@ function createGalleryServer({ store, clientDir, onSelection = () => {}, now = (
     const ip = clientIp(req);
     if (!geral(ip)) return send(res, 429, { erro: 'Muitas requisições. Aguarde um minuto.' });
 
+    if (req.method === 'GET' && p === '/saude') return send(res, 200, 'ok', 'text/plain; charset=utf-8');
     if (req.method === 'GET' && (p === '/' || p === '/favicon.ico')) return send(res, 404, 'Não encontrado', 'text/plain; charset=utf-8');
 
     if (req.method === 'GET' && /^\/g\/[A-Za-z0-9]{10,40}$/.test(p)) {

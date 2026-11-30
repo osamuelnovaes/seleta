@@ -14,6 +14,42 @@ function parseTunnelUrl(text) {
   return m ? m[0] : null;
 }
 
+// Pergunta o IP direto ao DNS público da Cloudflare (DoH), sem passar pelo DNS do
+// roteador: assim o roteador não guarda um "não existe" enquanto o endereço é publicado.
+function resolverPublico(host, fetchImpl = fetch) {
+  return fetchImpl(`https://1.1.1.1/dns-query?name=${encodeURIComponent(host)}&type=A`, { headers: { accept: 'application/dns-json' } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => (j?.Answer || []).filter((a) => a.type === 1).map((a) => a.data)[0] || null)
+    .catch(() => null);
+}
+
+// Faz um GET /saude pelo túnel, conectando no IP já resolvido.
+function testarPeloIp(url, ip, timeoutMs = 8000) {
+  const { hostname } = new URL(url);
+  return new Promise((resolve) => {
+    const req = https.get(
+      { host: ip, servername: hostname, path: '/saude', headers: { Host: hostname, 'User-Agent': 'Seleta' }, timeout: timeoutMs },
+      (res) => {
+        res.resume();
+        resolve(res.statusCode === 200);
+      }
+    );
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve(false));
+  });
+}
+
+// Espera o link abrir de verdade antes de entregá-lo ao fotógrafo.
+async function esperarAlcance(url, { tentativas = 40, intervaloMs = 1500, resolver = resolverPublico, testar = testarPeloIp, esperar = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const host = new URL(url).hostname;
+  for (let i = 0; i < tentativas; i++) {
+    const ip = await resolver(host);
+    if (ip && (await testar(url, ip))) return true;
+    await esperar(intervaloMs);
+  }
+  return false;
+}
+
 function assetFor(platform = process.platform, arch = process.arch) {
   if (platform === 'darwin') return { asset: arch === 'arm64' ? 'cloudflared-darwin-arm64.tgz' : 'cloudflared-darwin-amd64.tgz', tgz: true, bin: 'cloudflared' };
   if (platform === 'win32') return { asset: arch === 'ia32' ? 'cloudflared-windows-386.exe' : 'cloudflared-windows-amd64.exe', tgz: false, bin: 'cloudflared.exe' };
@@ -108,7 +144,7 @@ function createTunnel({ binDir, onLog = () => {} }) {
           }
         };
         const timer = setTimeout(() => {
-          if (found) finish();
+          if (found) finish(); // conectou mas não confirmou no log: a verificação abaixo decide
           else finish(new Error('O túnel demorou demais para abrir. Verifique a internet e tente de novo.'));
         }, 45_000);
         const onData = (buf) => {
@@ -129,9 +165,19 @@ function createTunnel({ binDir, onLog = () => {} }) {
           finish(new Error(`O túnel fechou (código ${code}).`));
         });
       });
-    })().finally(() => {
-      starting = null;
-    });
+    })()
+      .then(async (u) => {
+        onProgress?.('verificando');
+        const ok = await esperarAlcance(u);
+        if (!ok) {
+          stop();
+          throw new Error('O link foi criado, mas ainda não está abrindo pela internet. Tente de novo em alguns segundos.');
+        }
+        return u;
+      })
+      .finally(() => {
+        starting = null;
+      });
     return starting;
   }
 
@@ -159,4 +205,4 @@ function createTunnel({ binDir, onLog = () => {} }) {
   };
 }
 
-module.exports = { createTunnel, parseTunnelUrl, assetFor };
+module.exports = { createTunnel, parseTunnelUrl, assetFor, esperarAlcance, resolverPublico };

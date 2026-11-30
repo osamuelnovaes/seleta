@@ -262,7 +262,7 @@
       if (carregando) {
         cartaoLink.replaceChildren(
           el('h2', { texto: 'Link do cliente' }),
-          el('p', { class: 'carregando', texto: progresso !== null ? `Preparando o túnel pela primeira vez… ${Math.round(progresso * 100)}%` : 'Abrindo o túnel seguro…' })
+          el('p', { class: 'carregando', texto: progresso === 'verificando' ? 'Conferindo se o link já abre pela internet…' : progresso !== null ? `Preparando o túnel pela primeira vez… ${Math.round(progresso * 100)}%` : 'Abrindo o túnel seguro…' })
         );
         return;
       }

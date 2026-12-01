@@ -43,11 +43,13 @@ function testarPeloIp(url, ip, timeoutMs = 8000) {
 }
 
 // Espera o link abrir de verdade antes de entregá-lo ao fotógrafo.
-async function esperarAlcance(url, { tentativas = 40, intervaloMs = 1500, resolver = resolverPublico, testar = testarPeloIp, esperar = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+async function esperarAlcance(url, { tentativas = 40, intervaloMs = 1500, resolver = resolverPublico, testar = testarPeloIp, esperar = (ms) => new Promise((r) => setTimeout(r, ms)), aoTentar = () => {} } = {}) {
   const host = new URL(url).hostname;
   for (let i = 0; i < tentativas; i++) {
     const ip = await resolver(host);
-    if (ip && (await testar(url, ip))) return true;
+    const ok = !!ip && (await testar(url, ip));
+    aoTentar(i + 1, ip, ok ? 'ok' : ip ? 'sem resposta' : 'dns');
+    if (ok) return true;
     await esperar(intervaloMs);
   }
   return false;
@@ -172,7 +174,9 @@ function createTunnel({ binDir, onLog = () => {} }) {
     })()
       .then(async (u) => {
         onProgress?.('verificando');
-        const ok = await esperarAlcance(u);
+        onLog(`[seleta] conferindo ${u} (tentativa ${opts.tentativa || 1})`);
+        const ok = await esperarAlcance(u, { aoTentar: (i, ip, st) => onLog(`[seleta] ${i}: ip=${ip || 'nenhum'} resposta=${st}`) });
+        onLog(`[seleta] resultado: ${ok ? 'abriu' : 'não abriu'}`);
         if (!ok) {
           stop();
           // Às vezes um túnel novo não "pega". Tenta mais uma vez com outro endereço.

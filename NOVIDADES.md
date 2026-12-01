@@ -3,6 +3,10 @@
 Cada versão tem uma seção `## X.Y.Z` com uma lista em linguagem simples.
 O GitHub Actions copia a seção da versão para a página de download, e o app mostra esse texto em **Atualizações**.
 
+## 0.3.1
+- O Seleta agora guarda um registro de cada vez que cria um link (arquivo tunel.log na pasta de dados). Se um link não abrir, esse registro mostra o motivo.
+- O teste automático do instalador foi ajustado para o novo aviso “Galeria protegida”.
+
 ## 0.3.0
 - **Print bloqueado no computador:** quando o cliente aperta as teclas de print (Print Screen, Cmd+Shift no Mac, Win+Shift+S no Windows) ou abre uma ferramenta de recorte, as fotos somem na hora e aparece o aviso “🚫 Print bloqueado”.
 - **Você é avisado:** cada tentativa de print chega como notificação no seu computador, e a galeria mostra quantas tentativas foram bloqueadas e quando.

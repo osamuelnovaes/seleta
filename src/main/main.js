@@ -293,7 +293,11 @@ app.whenReady().then(async () => {
   // O túnel não sobrevive ao fechamento do app: começa sempre com os links desligados.
   for (const g of store.listGalleries()) if (g.link?.ativo) store.setLink(g.id, false);
 
-  tunnel = createTunnel({ binDir: path.join(app.getPath('userData'), 'bin') });
+  // Registro do túnel (ajuda a descobrir por que um link não abriu).
+  const tunelLog = path.join(app.getPath('userData'), 'tunel.log');
+  try { fs.writeFileSync(tunelLog, ''); } catch {}
+  const logTunel = (t) => { try { fs.appendFileSync(tunelLog, t.endsWith('\n') ? t : `${t}\n`); } catch {} };
+  tunnel = createTunnel({ binDir: path.join(app.getPath('userData'), 'bin'), onLog: logTunel });
   tunnel.onChange((estado) => {
     if (!estado.ativo) for (const g of store.listGalleries()) if (g.link?.ativo) store.setLink(g.id, false);
     updatePowerBlocker();

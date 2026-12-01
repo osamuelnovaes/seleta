@@ -73,9 +73,18 @@ await app.evaluate(({ dialog }, { fotos, exportDir }) => {
 const win = await app.firstWindow();
 win.on('console', (m) => log('console:', m.text()));
 win.on('pageerror', (e) => log('pageerror:', e.message));
+// Registra no log os avisos (toasts) que o app mostra, ex.: erro ao criar link.
+const registrarAvisos = () =>
+  win.evaluate(() => {
+    const a = document.querySelector('#aviso');
+    if (!a || a.__obs) return;
+    a.__obs = new MutationObserver(() => { if (!a.hidden) console.log('[aviso do app] ' + a.textContent); });
+    a.__obs.observe(a, { attributes: true, childList: true, characterData: true, subtree: true });
+  }).catch(() => {});
 await win.setViewportSize?.({ width: 1280, height: 840 });
 await win.waitForLoadState('domcontentloaded');
 await win.waitForTimeout(1500);
+await registrarAvisos();
 const pular = win.locator('text=Agora não');
 if (await pular.isVisible().catch(() => false)) await pular.click();
 
@@ -107,6 +116,12 @@ try {
 } catch (e) {
   await win.screenshot({ path: path.join(saida, '3-link-falhou.png') }).catch(() => {});
   log('tela quando o link falhou:', (await win.evaluate(() => document.body.innerText).catch(() => '')).replace(/\s+/g, ' ').slice(0, 600));
+  try {
+    const tl = fs.readFileSync(path.join(userData, 'tunel.log'), 'utf8').split('\n').filter((l) => /\[seleta\]|ERR|error|https:\/\//i.test(l));
+    log('registro do túnel:\n' + tl.slice(-60).join('\n'));
+  } catch (e2) {
+    log('sem registro do túnel:', e2.message);
+  }
   throw e;
 }
 const url = await win.inputValue('.url input');
@@ -134,6 +149,9 @@ if (AUTO) {
   }
   if (!ok) falhar('O cliente não conseguiu abrir a galeria pelo link.');
   await p.waitForFunction((n) => document.querySelectorAll('.bloco.pronta').length === n, fotos.length, { timeout: 60000 });
+  // Aviso "Galeria protegida" aparece na primeira visita.
+  const entendi = p.locator('#aviso-protecao-ok');
+  if (await entendi.isVisible().catch(() => false)) await entendi.click();
   await p.screenshot({ path: path.join(saida, 'cliente-1-galeria.png') });
   const coracoes = p.locator('.bloco .coracao');
   for (let i = 0; i < ESCOLHER; i++) await coracoes.nth(i).click();

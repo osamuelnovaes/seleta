@@ -3,6 +3,10 @@
 Cada versão tem uma seção `## X.Y.Z` com uma lista em linguagem simples.
 O GitHub Actions copia a seção da versão para a página de download, e o app mostra esse texto em **Atualizações**.
 
+## 0.3.2
+- **“Criar link” mais resistente:** quando a Cloudflare recusa o pedido por alguns segundos, o Seleta espera e tenta de novo sozinho, até 3 vezes. Antes aparecia “O túnel fechou” e era preciso clicar de novo.
+- Se mesmo assim não der, a mensagem explica o que fazer: aguardar um minuto e clicar em “Criar link” de novo.
+
 ## 0.3.1
 - O Seleta agora guarda um registro de cada vez que cria um link (arquivo tunel.log na pasta de dados). Se um link não abrir, esse registro mostra o motivo.
 - O teste automático do instalador foi ajustado para o novo aviso “Galeria protegida”.

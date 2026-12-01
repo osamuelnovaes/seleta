@@ -119,78 +119,93 @@ function createTunnel({ binDir, onLog = () => {} }) {
     return binPath;
   }
 
-  function start(localPort, opts = {}) {
-    const { onProgress } = opts;
+  // Abre um processo cloudflared e devolve o endereço https://….trycloudflare.com.
+  async function abrirProcesso(localPort, onProgress) {
+    const bin = await ensureBinary(onProgress);
+    // Config vazio: evita que um ~/.cloudflared/config.yml do usuário atrapalhe o túnel rápido.
+    const emptyCfg = path.join(binDir, 'vazio.yml');
+    if (!fs.existsSync(emptyCfg)) fs.writeFileSync(emptyCfg, '');
+    return new Promise((resolve, reject) => {
+      const child = spawn(bin, ['tunnel', '--no-autoupdate', '--config', emptyCfg, '--url', `http://127.0.0.1:${localPort}`], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+      });
+      proc = child;
+      let found = null;
+      let done = false;
+      const finish = (err) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (err) {
+          child.kill();
+          reject(err);
+        } else {
+          url = found;
+          emit();
+          resolve(found);
+        }
+      };
+      const timer = setTimeout(() => {
+        if (found) finish(); // conectou mas não confirmou no log: a verificação decide
+        else finish(Object.assign(new Error('O túnel demorou demais para abrir.'), { fechouCedo: true }));
+      }, 45_000);
+      const onData = (buf) => {
+        const text = buf.toString();
+        onLog(text);
+        found = found || parseTunnelUrl(text);
+        if (found && READY_RE.test(text)) finish();
+      };
+      child.stdout.on('data', onData);
+      child.stderr.on('data', onData);
+      child.on('error', (e) => finish(e));
+      child.on('exit', (code) => {
+        if (proc === child) {
+          proc = null;
+          url = null;
+          emit();
+        }
+        finish(Object.assign(new Error(`O túnel fechou (código ${code}).`), { fechouCedo: !found }));
+      });
+    });
+  }
+
+  async function abrirEConferir(localPort, onProgress) {
+    let ultimoErro;
+    // Até 3 túneis: a Cloudflare às vezes recusa o pedido por alguns segundos ou entrega
+    // um endereço que não "pega". Cada tentativa nova usa outro endereço.
+    for (let tentativa = 1; tentativa <= 3; tentativa++) {
+      let u;
+      try {
+        u = await abrirProcesso(localPort, onProgress);
+      } catch (e) {
+        ultimoErro = e;
+        if (!e.fechouCedo) throw e;
+        onLog(`[seleta] tentativa ${tentativa}: o túnel não abriu (${e.message})`);
+        await new Promise((r) => setTimeout(r, tentativa * 5000));
+        continue;
+      }
+      onProgress?.('verificando');
+      onLog(`[seleta] conferindo ${u} (tentativa ${tentativa})`);
+      const ok = await esperarAlcance(u, { aoTentar: (i, ip, st) => onLog(`[seleta] ${i}: ip=${ip || 'nenhum'} resposta=${st}`) });
+      onLog(`[seleta] resultado: ${ok ? 'abriu' : 'não abriu'}`);
+      if (ok) return u;
+      stop();
+      ultimoErro = new Error('O link foi criado, mas não abriu pela internet.');
+    }
+    throw new Error(
+      ultimoErro?.fechouCedo
+        ? 'A Cloudflare não liberou o link agora. Aguarde um minuto e clique em “Criar link” de novo.'
+        : 'O link foi criado, mas ainda não está abrindo pela internet. Tente de novo em alguns segundos.'
+    );
+  }
+
+  function start(localPort, { onProgress } = {}) {
     if (url) return Promise.resolve(url);
     if (starting) return starting;
-    starting = (async () => {
-      const bin = await ensureBinary(onProgress);
-      // Config vazio: evita que um ~/.cloudflared/config.yml do usuário atrapalhe o túnel rápido.
-      const emptyCfg = path.join(binDir, 'vazio.yml');
-      if (!fs.existsSync(emptyCfg)) fs.writeFileSync(emptyCfg, '');
-      return await new Promise((resolve, reject) => {
-        const child = spawn(bin, ['tunnel', '--no-autoupdate', '--config', emptyCfg, '--url', `http://127.0.0.1:${localPort}`], {
-          stdio: ['ignore', 'pipe', 'pipe'],
-          windowsHide: true,
-        });
-        proc = child;
-        let found = null;
-        let done = false;
-        const finish = (err) => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          if (err) {
-            child.kill();
-            reject(err);
-          } else {
-            url = found;
-            emit();
-            resolve(found);
-          }
-        };
-        const timer = setTimeout(() => {
-          if (found) finish(); // conectou mas não confirmou no log: a verificação abaixo decide
-          else finish(new Error('O túnel demorou demais para abrir. Verifique a internet e tente de novo.'));
-        }, 45_000);
-        const onData = (buf) => {
-          const text = buf.toString();
-          onLog(text);
-          found = found || parseTunnelUrl(text);
-          if (found && READY_RE.test(text)) finish();
-        };
-        child.stdout.on('data', onData);
-        child.stderr.on('data', onData);
-        child.on('error', (e) => finish(e));
-        child.on('exit', (code) => {
-          if (proc === child) {
-            proc = null;
-            url = null;
-            emit();
-          }
-          finish(new Error(`O túnel fechou (código ${code}).`));
-        });
-      });
-    })()
-      .then(async (u) => {
-        onProgress?.('verificando');
-        onLog(`[seleta] conferindo ${u} (tentativa ${opts.tentativa || 1})`);
-        const ok = await esperarAlcance(u, { aoTentar: (i, ip, st) => onLog(`[seleta] ${i}: ip=${ip || 'nenhum'} resposta=${st}`) });
-        onLog(`[seleta] resultado: ${ok ? 'abriu' : 'não abriu'}`);
-        if (!ok) {
-          stop();
-          // Às vezes um túnel novo não "pega". Tenta mais uma vez com outro endereço.
-          if ((opts.tentativa || 1) < 2) {
-            starting = null;
-            return start(localPort, { ...opts, tentativa: 2 });
-          }
-          throw new Error('O link foi criado, mas ainda não está abrindo pela internet. Tente de novo em alguns segundos.');
-        }
-        return u;
-      })
-      .finally(() => {
-        starting = null;
-      });
+    starting = abrirEConferir(localPort, onProgress).finally(() => {
+      starting = null;
+    });
     return starting;
   }
 

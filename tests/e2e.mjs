@@ -117,7 +117,7 @@ try {
   await win.screenshot({ path: path.join(saida, '3-link-falhou.png') }).catch(() => {});
   log('tela quando o link falhou:', (await win.evaluate(() => document.body.innerText).catch(() => '')).replace(/\s+/g, ' ').slice(0, 600));
   try {
-    const tl = fs.readFileSync(path.join(userData, 'tunel.log'), 'utf8').split('\n').filter((l) => /\[seleta\]|ERR|error|https:\/\//i.test(l));
+    const tl = fs.readFileSync(path.join(userData, 'tunel.log'), 'utf8').split('\n').filter((l) => l.trim() && !/Thank you for trying/.test(l));
     log('registro do túnel:\n' + tl.slice(-60).join('\n'));
   } catch (e2) {
     log('sem registro do túnel:', e2.message);

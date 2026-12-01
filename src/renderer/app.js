@@ -21,6 +21,9 @@
     return e;
   }
 
+  // append que ignora itens vazios (senão o DOM escreve "null" na tela).
+  const anexar = (pai, ...filhos) => pai.append(...filhos.filter((f) => f !== null && f !== undefined && f !== false));
+
   let avisoTimer;
   function avisar(msg, tipo = 'ok') {
     const a = $('#aviso');
@@ -349,6 +352,22 @@
     valorExtra.addEventListener('change', salvarPreco);
     const cartaoPreco = el('section', { class: 'cartao' }, el('h2', { texto: 'Pacote' }), el('div', { class: 'grade-2' }, campo('Fotos incluídas', incluidas), campo('Valor por foto extra (R$)', valorExtra)));
 
+    // ----- proteção contra print -----
+    const segurar = el('input', { type: 'checkbox', checked: g.protecao?.segurarParaVer !== false });
+    segurar.addEventListener('change', async () => {
+      await seleta.galerias.atualizar(g.id, { protecao: { segurarParaVer: segurar.checked } });
+      avisar(segurar.checked ? 'No celular, a foto grande só fica nítida com o dedo nela.' : 'Modo “segure para ver” desligado.');
+    });
+    const ev = g.eventos || { prints: 0 };
+    const cartaoProtecao = el(
+      'section',
+      { class: 'cartao' },
+      el('div', { class: 'linha-entre' }, el('h2', { texto: 'Proteção contra print' }), ev.prints ? el('span', { class: 'pill pill-destaque', texto: `${ev.prints} tentativa${ev.prints === 1 ? '' : 's'} bloqueada${ev.prints === 1 ? '' : 's'}` }) : el('span', { class: 'pill pill-verde', texto: 'ativa' })),
+      el('p', { class: 'nota', texto: 'No computador, as fotos somem e aparece “Print bloqueado” quando o cliente tenta tirar print ou usar ferramenta de recorte. Toda foto leva o nome do cliente e a data e hora.' }),
+      el('label', { class: 'check' }, segurar, el('span', {}, el('strong', { texto: 'Celular: “segure para ver”' }), el('small', { texto: 'A foto grande só fica nítida enquanto o cliente segura o dedo nela. Celulares não deixam nenhum site bloquear o print, então isso dificulta a captura.' }))),
+      ev.prints ? el('p', { class: 'nota', texto: `Última tentativa: ${dataHora(ev.ultimo)}.` }) : null
+    );
+
     // ----- seleção -----
     const cartaoSelecao = el('section', { class: `cartao selecao${g.selecaoNova ? ' nova' : ''}` });
     if (!sel) {
@@ -356,7 +375,7 @@
     } else {
       const fotosSel = sel.fotos.map((id) => g.fotos.find((f) => f.id === id)).filter(Boolean);
       const calc = calcularTotal(g.preco, fotosSel.length);
-      cartaoSelecao.append(
+      anexar(cartaoSelecao,
         el('div', { class: 'linha-entre' }, el('h2', { texto: 'Seleção do cliente' }), g.selecaoNova ? el('span', { class: 'pill pill-destaque', texto: 'nova' }) : null),
         el('p', {}, el('strong', { texto: sel.nome }), ` escolheu ${fotosSel.length} foto${fotosSel.length === 1 ? '' : 's'} · enviada em ${dataHora(sel.enviadoEm)}`),
         calc ? el('p', { class: 'total' }, `${g.preco.incluidas} incluídas + ${calc.extras} extra${calc.extras === 1 ? '' : 's'} = `, el('strong', { texto: reais(calc.total) })) : null,
@@ -488,7 +507,7 @@
         'section',
         { class: 'tela' },
         cabecalho,
-        el('div', { class: 'grade-cartoes' }, el('div', { class: 'coluna' }, cartaoLink, cartaoPreco), cartaoSelecao),
+        el('div', { class: 'grade-cartoes' }, el('div', { class: 'coluna' }, cartaoLink, cartaoProtecao, cartaoPreco), cartaoSelecao),
         el('section', { class: 'cartao' }, el('h2', { texto: 'Fotos' }), soltar, progresso, grade)
       )
     );
@@ -701,6 +720,9 @@
   $('#aviso-atualizacao').addEventListener('click', telaAtualizacoes);
   seleta.eventos.atualizacao(mostrarAvisoAtualizacao);
   seleta.eventos.abrirAtualizacoes(() => telaAtualizacoes());
+  seleta.eventos.galeriaEvento(({ id }) => {
+    if (estado.atual === id && !estado.processando) abrirGaleria(id);
+  });
   $('#btn-nova').addEventListener('click', telaNova);
   $('#btn-config').addEventListener('click', telaConfig);
   $('#link-licenca').addEventListener('click', () => seleta.abrirExterno('https://github.com/osamuelnovaes/seleta/blob/main/LICENCA.md'));

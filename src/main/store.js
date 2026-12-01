@@ -133,6 +133,7 @@ function createStore(baseDir) {
       fotos: [],
       link: { ativo: false, chave: null, ativadoEm: null },
       selecaoVistaEm: null,
+      protecao: { segurarParaVer: true },
     };
     fs.mkdirSync(path.join(gDir(g.id), 'previas'), { recursive: true });
     fs.mkdirSync(path.join(gDir(g.id), 'miniaturas'), { recursive: true });
@@ -146,6 +147,7 @@ function createStore(baseDir) {
     if ('cliente' in patch) g.cliente = cleanText(patch.cliente, 80);
     if ('preco' in patch) g.preco = normalizePreco(patch.preco);
     if ('selecaoVistaEm' in patch) g.selecaoVistaEm = patch.selecaoVistaEm;
+    if (patch.protecao && typeof patch.protecao === 'object') g.protecao = { segurarParaVer: patch.protecao.segurarParaVer !== false };
     return saveGallery(g);
   }
 
@@ -208,6 +210,25 @@ function createStore(baseDir) {
     }
   }
 
+  // Tentativas de print percebidas na galeria do cliente.
+  function registrarEvento(id, tipo, quando = new Date().toISOString()) {
+    const file = path.join(gDir(id), 'eventos.json');
+    const ev = readJson(file, { prints: 0, ultimo: null });
+    ev.prints = (ev.prints || 0) + 1;
+    ev.ultimo = quando;
+    ev.ultimoTipo = tipo;
+    writeJsonAtomic(file, ev);
+    return ev;
+  }
+
+  function getEventos(id) {
+    try {
+      return readJson(path.join(gDir(id), 'eventos.json'), { prints: 0, ultimo: null });
+    } catch {
+      return { prints: 0, ultimo: null };
+    }
+  }
+
   function saveSelection(id, sel) {
     writeJsonAtomic(path.join(gDir(id), 'selecao.json'), sel);
     return sel;
@@ -230,6 +251,8 @@ function createStore(baseDir) {
     setLink,
     getSelection,
     saveSelection,
+    registrarEvento,
+    getEventos,
   };
 }
 

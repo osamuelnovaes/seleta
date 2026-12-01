@@ -25,6 +25,7 @@ let blockerId = null;
 const VERSAO = process.env.SELETA_FINGIR_VERSAO || app.getVersion();
 let atualizacao = null; // último resultado da checagem
 let baixando = null;
+const avisosPrint = new Map();
 
 function sistema() {
   return { platform: process.platform, arch: process.arch, rosetta: !!app.runningUnderARM64Translation };
@@ -78,6 +79,7 @@ function summary(g) {
     ...g,
     linkUrl: linkUrl(g),
     selecao: sel,
+    eventos: store.getEventos(g.id),
     selecaoNova: !!sel && (!g.selecaoVistaEm || g.selecaoVistaEm < sel.enviadoEm),
   };
 }
@@ -300,6 +302,23 @@ app.whenReady().then(async () => {
 
   galleryServer = createGalleryServer({
     store,
+    onEvento: (g, ev) => {
+      send('galeria:evento', { id: g.id });
+      // Aviso ao fotógrafo (no máximo 1 por galeria a cada 30 s, para não virar spam).
+      const agora = Date.now();
+      if (Notification.isSupported() && agora - (avisosPrint.get(g.id) || 0) > 30_000) {
+        avisosPrint.set(g.id, agora);
+        const n = new Notification({
+          title: `🚫 Tentativa de print bloqueada: ${g.titulo}`,
+          body: `${g.cliente || 'O cliente'} tentou tirar print da galeria. As fotos foram escondidas na hora. Total de tentativas: ${ev.prints}.`,
+        });
+        n.on('click', () => {
+          win?.show();
+          send('abrir:galeria', { id: g.id });
+        });
+        n.show();
+      }
+    },
     clientDir: path.join(ROOT, 'client'),
     onSelection: (g, sel) => {
       send('selecao:nova', { id: g.id });

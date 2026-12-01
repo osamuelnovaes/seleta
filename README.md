@@ -51,6 +51,8 @@ Nenhum site ou app consegue impedir que alguém fotografe a tela com outro celul
 | Marca d’água gravada na imagem | Texto ou logo em diagonal repetido, logo grande no centro, nome do cliente (“PRÉVIA · ANA SOUZA · USO NÃO AUTORIZADO”) e linhas finas cobrindo a foto inteira. Isso atrapalha as ferramentas de “apagar marca” com IA. |
 | Prévia pequena | 1000, 1280 ou 1600 px no lado maior. Não serve para impressão, e os dados da câmera (EXIF/GPS) são removidos. |
 | Arquivo embaralhado | A prévia é cortada em blocos de 64 px e embaralhada. Quem baixar o arquivo pela rede (extensões, “inspecionar”, sites de download) recebe um mosaico ilegível. Só a página da galeria remonta a foto, desenhando num `canvas`. |
+| Print bloqueado (computador) | Ao apertar Print Screen, Cmd+Shift (Mac), Win+Shift+S ou abrir ferramenta de recorte, as fotos somem na hora e aparece “🚫 Print bloqueado”. O fotógrafo recebe uma notificação de cada tentativa. |
+| “Segure para ver” (celular) | Celulares não deixam nenhum site bloquear o print. Por isso a foto grande só fica nítida com o dedo nela, e leva o nome do cliente com data e hora. Bloqueio total (tela preta, como na Netflix) só com DRM pago. |
 | Sem “salvar imagem” | Não existe `<img>` na página do cliente: botão direito, arrastar, segurar o dedo, copiar, imprimir e `Ctrl+S` ficam bloqueados. As fotos se borram quando a janela perde o foco ou a tecla Print Screen é usada. |
 | Link com chave | O link tem uma chave aleatória depois do `#`, que não passa pelos servidores do túnel. Sem a chave, nada abre. Criar o link de novo gera uma chave nova. |
 | Desligar na hora | “Desligar link” derruba o acesso imediatamente. Com todos os links desligados, o túnel é fechado. |

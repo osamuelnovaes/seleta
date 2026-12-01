@@ -46,7 +46,7 @@
       </div>
       <div class="visor-palco">
         <button id="visor-ant" class="icone nav" aria-label="Foto anterior">‹</button>
-        <div class="visor-moldura"><canvas id="visor-canvas"></canvas><span class="escudo"></span></div>
+        <div class="visor-moldura"><canvas id="visor-canvas"></canvas><span class="marca-viva" aria-hidden="true"></span><span class="escudo"></span><span class="dica-segurar">👆 Segure o dedo na foto para ver nítida</span></div>
         <button id="visor-prox" class="icone nav" aria-label="Próxima foto">›</button>
       </div>
       <div class="visor-baixo">
@@ -80,7 +80,19 @@
       </div>
     </div>
 
-    <div id="protecao" class="protecao" hidden><p>Galeria protegida. Volte para a página para continuar escolhendo.</p></div>
+    <div id="protecao" class="protecao" hidden>
+      <div class="protecao-caixa">
+        <p class="protecao-print">🚫 <strong>Print bloqueado</strong><br />As fotos desta galeria são protegidas. Prints e gravações de tela não são permitidos.</p>
+        <p class="protecao-silencio">🔒 Galeria protegida<br />Volte para a página para continuar escolhendo.</p>
+      </div>
+    </div>
+    <div id="aviso-protecao" class="modal" hidden>
+      <div class="modal-caixa">
+        <h2>🔒 Galeria protegida</h2>
+        <p class="sub">Estas são prévias para você escolher. <strong>Prints, gravações de tela e downloads são bloqueados</strong>, e cada foto leva o seu nome. As fotos finais, sem marca, chegam pelo fotógrafo depois da seleção.</p>
+        <div class="acoes"><button type="button" id="aviso-protecao-ok" class="btn btn-primario">Entendi, ver as fotos</button></div>
+      </div>
+    </div>
     <script src="/static/galeria.js"></script>
   </body>
 </html>

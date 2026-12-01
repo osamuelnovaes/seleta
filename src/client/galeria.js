@@ -265,14 +265,42 @@
   }
 
   // ---------- proteções ----------
+  // Nenhum site consegue bloquear o print do sistema. O que dá para fazer: perceber a
+  // tentativa (teclas e ferramentas de recorte no computador) e apagar as fotos ANTES
+  // da captura, avisando que é bloqueado; no celular, a foto grande só fica nítida
+  // com o dedo na tela.
+  const TOQUE = window.matchMedia('(pointer: coarse)').matches;
+  let ultimoAvisoPrint = 0;
+
+  function registrarTentativa(tipo) {
+    const agora = Date.now();
+    if (agora - ultimoAvisoPrint < 4000) return;
+    ultimoAvisoPrint = agora;
+    api('/evento', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tipo }) }).catch(() => {});
+  }
+
+  function printBloqueado(tipo = 'print') {
+    ocultar(2500, 'print');
+    try { navigator.clipboard.writeText('Print bloqueado — galeria protegida.'); } catch {}
+    registrarTentativa(tipo);
+  }
+
   function protecoes() {
     const bloquear = (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); };
     ['contextmenu', 'dragstart', 'selectstart', 'copy', 'cut'].forEach((t) => document.addEventListener(t, bloquear));
     document.addEventListener('keydown', (e) => {
-      const k = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && ['s', 'p', 'u', 'c'].includes(k) && !e.target.closest('input, textarea')) e.preventDefault();
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 's'].includes(k)) e.preventDefault();
-      if (k === 'printscreen') ocultar(1500);
+      const k = (e.key || '').toLowerCase();
+      const emCampo = e.target.closest && e.target.closest('input, textarea');
+      // Teclas de captura: Cmd+Shift (Mac 3/4/5), Win+Shift+S, Ctrl+Shift+S, Print Screen.
+      if (k === 'printscreen' || k === 'snapshot' || ((e.metaKey || k === 'meta' || k === 'os') && e.shiftKey) || (e.ctrlKey && e.shiftKey && k === 's')) {
+        e.preventDefault();
+        return printBloqueado();
+      }
+      // Cmd/Win sozinho costuma vir antes do atalho de print: esconde já, sem alarde.
+      if (k === 'meta' || k === 'os') return ocultar(0, 'silencioso');
+      if ((e.ctrlKey || e.metaKey) && ['s', 'p', 'u', 'c'].includes(k) && !emCampo) e.preventDefault();
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(k)) e.preventDefault();
+      if (k === 'f12') e.preventDefault();
       if (estado.visorIdx >= 0) {
         if (k === 'escape') fecharVisor();
         if (k === 'arrowright') navegar(1);
@@ -280,31 +308,60 @@
       }
     });
     document.addEventListener('keyup', (e) => {
-      if (e.key.toLowerCase() === 'printscreen') {
-        ocultar(1500);
-        try { navigator.clipboard.writeText(''); } catch {}
-      }
+      const k = (e.key || '').toLowerCase();
+      if (k === 'printscreen' || k === 'snapshot') return printBloqueado();
+      if ((k === 'meta' || k === 'os') && motivoOculto === 'silencioso') ocultar(500, 'silencioso');
     });
-    // Ao sair da janela (ferramentas de captura costumam tirar o foco), as fotos somem.
-    window.addEventListener('blur', () => ocultar());
-    window.addEventListener('focus', () => mostrar());
-    document.addEventListener('visibilitychange', () => (document.hidden ? ocultar() : mostrar()));
+    // Ferramentas de recorte tiram o foco da página; app em segundo plano também.
+    window.addEventListener('blur', () => ocultar(0, 'silencioso'));
+    window.addEventListener('focus', () => { if (motivoOculto !== 'print') mostrar(); });
+    document.addEventListener('visibilitychange', () => (document.hidden ? ocultar(0, 'silencioso') : motivoOculto !== 'print' && mostrar()));
+    // Compartilhar/gravar a tela pelo navegador: se a página pedir, recusa.
+    if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+      navigator.mediaDevices.getDisplayMedia = () => Promise.reject(new Error('bloqueado'));
+    }
+    // Celular: a foto grande só fica nítida enquanto o dedo está nela.
+    if (TOQUE && estado.dados?.protecao?.segurarParaVer !== false) {
+      document.body.classList.add('modo-segurar');
+      const moldura = document.querySelector('.visor-moldura');
+      const soltar = () => moldura.classList.remove('segurando');
+      moldura.addEventListener('touchstart', (e) => { if (e.touches.length === 1) moldura.classList.add('segurando'); else soltar(); }, { passive: true });
+      moldura.addEventListener('touchmove', (e) => { if (e.touches.length !== 1) soltar(); }, { passive: true });
+      moldura.addEventListener('touchend', soltar);
+      moldura.addEventListener('touchcancel', soltar);
+      // Mais de um dedo na tela (gestos de print de alguns Androids): apaga tudo.
+      document.addEventListener('touchstart', (e) => { if (e.touches.length >= 3) printBloqueado('gesto'); }, { passive: true });
+    }
+    // Marca dinâmica com nome + data/hora por cima da foto grande (rastreia prints e fotos da tela).
+    const marca = document.querySelector('.marca-viva');
+    const atualizarMarca = () => {
+      const quando = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+      const quem = estado.dados?.cliente || 'Cliente';
+      marca.textContent = Array(160).fill(`${quem} · ${quando} · prévia protegida`).join('   ');
+    };
+    atualizarMarca();
+    setInterval(atualizarMarca, 30_000);
   }
+
   let timerOculto;
-  function ocultar(ms) {
+  let motivoOculto = null;
+  function ocultar(ms, motivo = 'silencioso') {
+    if (motivoOculto === 'print' && motivo === 'silencioso') { /* mantém o aviso de print */ } else motivoOculto = motivo;
     document.body.classList.add('oculto');
     $('#protecao').hidden = false;
+    $('#protecao').dataset.motivo = motivoOculto;
     clearTimeout(timerOculto);
     if (ms) timerOculto = setTimeout(mostrar, ms);
   }
   function mostrar() {
+    if (!document.hasFocus() && !TOQUE) return; // continua escondido até voltar o foco
+    motivoOculto = null;
     document.body.classList.remove('oculto');
     $('#protecao').hidden = true;
   }
 
   // ---------- início ----------
   async function iniciar() {
-    protecoes();
     if (!id || !chave) return erro('Link incompleto. Peça ao fotógrafo para enviar o link de novo.');
     let r;
     try { r = await api(''); } catch { return erro('Não foi possível conectar. O computador do fotógrafo pode estar desligado — tente mais tarde.'); }
@@ -330,6 +387,8 @@
       observador.observe(b);
     }
     atualizarTudo();
+    protecoes();
+    if (!sessionStorage.getItem(`seleta:aviso:${id}`)) $('#aviso-protecao').hidden = false;
   }
 
   document.querySelectorAll('.filtro').forEach((b) =>
@@ -357,6 +416,10 @@
     const dx = e.changedTouches[0].clientX - toqueX;
     if (Math.abs(dx) > 50) navegar(dx < 0 ? 1 : -1);
     toqueX = null;
+  });
+  $('#aviso-protecao-ok').addEventListener('click', () => {
+    $('#aviso-protecao').hidden = true;
+    try { sessionStorage.setItem(`seleta:aviso:${id}`, '1'); } catch {}
   });
   $('#btn-revisar').addEventListener('click', abrirRevisao);
   $('#revisao-cancelar').addEventListener('click', () => ($('#revisao').hidden = true));

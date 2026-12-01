@@ -215,3 +215,40 @@ test('só entrega o link depois que o DNS público e o túnel respondem', async 
   const falhou = await esperarAlcance('https://x-y.trycloudflare.com', { tentativas: 3, esperar: async () => {}, resolver: async () => null, testar: async () => true });
   assert.equal(falhou, false);
 });
+
+test('tentativa de print é registrada e o app é avisado', async () => {
+  const t = await montar();
+  const avisos = [];
+  const srv = createGalleryServer({ store: t.store, clientDir, onEvento: (g, ev) => avisos.push(ev.prints) });
+  const port = await srv.listen(0);
+  try {
+    const chave = t.store.setLink(t.g.id, true).link.chave;
+    const url = `http://127.0.0.1:${port}/api/g/${t.g.id}/evento`;
+    assert.equal((await fetch(url, { method: 'POST', body: '{"tipo":"print"}' })).status, 404); // sem chave
+    for (const tipo of ['print', 'gesto', 'qualquer']) {
+      const r = await fetch(url, { method: 'POST', headers: { 'x-chave': chave }, body: JSON.stringify({ tipo }) });
+      assert.equal(r.status, 200);
+    }
+    const ev = t.store.getEventos(t.g.id);
+    assert.equal(ev.prints, 3);
+    assert.equal(ev.ultimoTipo, 'print');
+    assert.deepEqual(avisos, [1, 2, 3]);
+  } finally {
+    await srv.close();
+    await t.srv.close();
+  }
+});
+
+test('galeria informa o modo "segure para ver" (ligado por padrão)', async () => {
+  const t = await montar();
+  try {
+    const chave = t.store.setLink(t.g.id, true).link.chave;
+    let d = await (await fetch(`${t.base}/api/g/${t.g.id}`, { headers: { 'x-chave': chave } })).json();
+    assert.equal(d.protecao.segurarParaVer, true);
+    t.store.updateGallery(t.g.id, { protecao: { segurarParaVer: false } });
+    d = await (await fetch(`${t.base}/api/g/${t.g.id}`, { headers: { 'x-chave': chave } })).json();
+    assert.equal(d.protecao.segurarParaVer, false);
+  } finally {
+    await t.srv.close();
+  }
+});

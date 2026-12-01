@@ -70,7 +70,7 @@ main { max-width: 1400px; margin: 0 auto; padding: 8px 12px; }
 .visor { position: fixed; inset: 0; z-index: 10; background: #0f0e0c; color: #fff; display: flex; flex-direction: column; }
 .visor-topo { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; font-size: 14px; color: #d6d0c6; }
 .visor-palco { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 0; }
-.visor-moldura { position: relative; }
+.visor-moldura { position: relative; overflow: hidden; }
 .visor-moldura canvas { width: 100%; height: 100%; display: block; pointer-events: none; }
 .visor-moldura .escudo { cursor: default; }
 .icone { border: 0; background: rgba(255,255,255,.1); color: #fff; width: 44px; height: 44px; border-radius: 50%; font-size: 26px; line-height: 1; cursor: pointer; flex: none; }
@@ -87,6 +87,24 @@ main { max-width: 1400px; margin: 0 auto; padding: 8px 12px; }
 .campo { display: flex; flex-direction: column; gap: 5px; margin-top: 12px; font-weight: 600; font-size: 14px; }
 .campo input, .campo textarea { font: inherit; font-weight: 400; padding: 11px 12px; border: 1px solid var(--linha); border-radius: 12px; resize: vertical; }
 
-.protecao { position: fixed; inset: 0; z-index: 50; background: var(--fundo); display: grid; place-items: center; text-align: center; padding: 24px; color: var(--suave); }
-body.oculto canvas { filter: blur(30px); }
+.protecao { position: fixed; inset: 0; z-index: 50; background: #0f0e0c; display: grid; place-items: center; text-align: center; padding: 24px; color: #e9e4dc; }
+.protecao-caixa p { margin: 0; font-size: 17px; line-height: 1.6; max-width: 420px; }
+.protecao-print strong { font-size: 26px; color: #ff6b5a; }
+.protecao .protecao-print { display: none; }
+.protecao[data-motivo="print"] .protecao-print { display: block; }
+.protecao[data-motivo="print"] .protecao-silencio { display: none; }
+body.oculto canvas { visibility: hidden; }
+.marca-viva {
+  position: absolute; inset: -60%; pointer-events: none; z-index: 1;
+  color: rgba(255,255,255,.22); font: 700 13px/2.6 -apple-system, Arial, sans-serif; letter-spacing: .04em;
+  text-shadow: 0 0 2px rgba(0,0,0,.35); word-spacing: 6px; transform: rotate(-24deg); white-space: normal;
+}
+.dica-segurar { display: none; }
+.modo-segurar .visor-moldura canvas { filter: blur(22px) brightness(.85); transition: filter .12s; }
+.modo-segurar .visor-moldura.segurando canvas { filter: none; }
+.modo-segurar .visor-moldura .dica-segurar {
+  display: block; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;
+  background: rgba(0,0,0,.65); color: #fff; padding: 10px 14px; border-radius: 99px; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none;
+}
+.modo-segurar .visor-moldura.segurando .dica-segurar { display: none; }
 @media print { body { display: none !important; } }

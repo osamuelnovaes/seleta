@@ -117,7 +117,8 @@ function createTunnel({ binDir, onLog = () => {} }) {
     return binPath;
   }
 
-  function start(localPort, { onProgress } = {}) {
+  function start(localPort, opts = {}) {
+    const { onProgress } = opts;
     if (url) return Promise.resolve(url);
     if (starting) return starting;
     starting = (async () => {
@@ -174,6 +175,11 @@ function createTunnel({ binDir, onLog = () => {} }) {
         const ok = await esperarAlcance(u);
         if (!ok) {
           stop();
+          // Às vezes um túnel novo não "pega". Tenta mais uma vez com outro endereço.
+          if ((opts.tentativa || 1) < 2) {
+            starting = null;
+            return start(localPort, { ...opts, tentativa: 2 });
+          }
           throw new Error('O link foi criado, mas ainda não está abrindo pela internet. Tente de novo em alguns segundos.');
         }
         return u;

@@ -50,6 +50,7 @@ contextBridge.exposeInMainWorld('seleta', {
     abrirGaleria: on('abrir:galeria'),
     atualizacao: on('atualizacao:estado'),
     abrirAtualizacoes: on('abrir:atualizacoes'),
+    galeriaEvento: on('galeria:evento'),
     atualizacaoProgresso: on('atualizacao:progresso'),
   },
 });

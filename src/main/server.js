@@ -53,10 +53,11 @@ function clientIp(req) {
   return String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '?');
 }
 
-function createGalleryServer({ store, clientDir, onSelection = () => {}, now = () => new Date() }) {
+function createGalleryServer({ store, clientDir, onSelection = () => {}, onEvento = () => {}, now = () => new Date() }) {
   const geral = createLimiter({ max: 600, windowMs: 60_000 });
   const falhas = createLimiter({ max: 15, windowMs: 10 * 60_000 });
   const envios = createLimiter({ max: 20, windowMs: 10 * 60_000 });
+  const eventos = createLimiter({ max: 30, windowMs: 10 * 60_000 });
 
   function send(res, status, body, type = 'application/json; charset=utf-8', extra = {}) {
     const payload = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
@@ -82,6 +83,7 @@ function createGalleryServer({ store, clientDir, onSelection = () => {}, now = (
       cliente: g.cliente,
       estudio: { nome: cfg.estudio, whatsapp: cfg.whatsapp },
       preco: g.preco,
+      protecao: { segurarParaVer: g.protecao?.segurarParaVer !== false },
       fotos: g.fotos.map((f) => ({ id: f.id, n: f.n, w: f.w, h: f.h, blocos: f.blocos, perm: f.perm })),
       selecao: sel ? { nome: sel.nome, fotos: sel.fotos, comentarios: sel.comentarios, observacao: sel.observacao, enviadoEm: sel.enviadoEm } : null,
     };
@@ -141,9 +143,9 @@ function createGalleryServer({ store, clientDir, onSelection = () => {}, now = (
       return send(res, 200, fs.readFileSync(path.join(clientDir, file)), type);
     }
 
-    const m = p.match(/^\/api\/g\/([A-Za-z0-9]{10,40})(?:\/(f)\/([A-Za-z0-9]{10,40})|\/(selecao))?$/);
+    const m = p.match(/^\/api\/g\/([A-Za-z0-9]{10,40})(?:\/(f)\/([A-Za-z0-9]{10,40})|\/(selecao)|\/(evento))?$/);
     if (!m) return send(res, 404, 'Não encontrado', 'text/plain; charset=utf-8');
-    const [, id, isFoto, fotoId, isSelecao] = m;
+    const [, id, isFoto, fotoId, isSelecao, isEvento] = m;
 
     const g = authorize(req, id);
     if (!g) {
@@ -151,7 +153,21 @@ function createGalleryServer({ store, clientDir, onSelection = () => {}, now = (
       return notFound(res);
     }
 
-    if (!isFoto && !isSelecao && req.method === 'GET') return send(res, 200, publicGallery(g));
+    if (!isFoto && !isSelecao && !isEvento && req.method === 'GET') return send(res, 200, publicGallery(g));
+
+    if (isEvento && req.method === 'POST') {
+      if (!eventos(ip)) return send(res, 429, { erro: 'Muitos eventos.' });
+      let tipo = 'print';
+      try {
+        const d = JSON.parse(await readBody(req, 1024));
+        if (['print', 'gesto'].includes(d?.tipo)) tipo = d.tipo;
+      } catch {}
+      const ev = store.registrarEvento(id, tipo, now().toISOString());
+      try {
+        onEvento(g, ev);
+      } catch {}
+      return send(res, 200, { ok: true });
+    }
 
     if (isFoto && req.method === 'GET') {
       const file = store.photoFile(id, fotoId, 'previas');

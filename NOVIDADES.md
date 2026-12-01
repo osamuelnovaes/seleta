@@ -3,6 +3,14 @@
 Cada versão tem uma seção `## X.Y.Z` com uma lista em linguagem simples.
 O GitHub Actions copia a seção da versão para a página de download, e o app mostra esse texto em **Atualizações**.
 
+## 0.3.0
+- **Print bloqueado no computador:** quando o cliente aperta as teclas de print (Print Screen, Cmd+Shift no Mac, Win+Shift+S no Windows) ou abre uma ferramenta de recorte, as fotos somem na hora e aparece o aviso “🚫 Print bloqueado”.
+- **Você é avisado:** cada tentativa de print chega como notificação no seu computador, e a galeria mostra quantas tentativas foram bloqueadas e quando.
+- **Celular: “segure para ver”.** A foto grande só fica nítida enquanto o cliente segura o dedo nela. Os celulares não deixam nenhum site bloquear o print, então isso dificulta a captura. Pode ser desligado em cada galeria.
+- A foto grande ganhou uma marca com o nome do cliente e a data e hora, para identificar de onde saiu qualquer print ou foto da tela.
+- Ao abrir a galeria, o cliente vê o aviso de que prints e downloads são bloqueados.
+- Criar o link ficou mais confiável: se o endereço demorar a funcionar, o Seleta tenta de novo sozinho com outro.
+
 ## 0.2.1
 - **Avisos logo na primeira tela:** ao instalar, o Seleta pede para ativar os avisos do computador antes de tudo, para você nunca perder uma atualização.
 - Quando sair uma versão nova, chega um aviso na central de notificações com o que mudou. É só clicar para ver e atualizar.

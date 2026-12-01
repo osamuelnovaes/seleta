@@ -3,6 +3,9 @@
 Cada versão tem uma seção `## X.Y.Z` com uma lista em linguagem simples.
 O GitHub Actions copia a seção da versão para a página de download, e o app mostra esse texto em **Atualizações**.
 
+## 0.3.3
+- Correção: quando o Seleta precisava tentar mais de uma vez para criar o link, o link ficava pronto mas não aparecia na tela. Agora ele aparece normalmente, com os botões Copiar e WhatsApp.
+
 ## 0.3.2
 - **“Criar link” mais resistente:** quando a Cloudflare recusa o pedido por alguns segundos, o Seleta espera e tenta de novo sozinho, até 3 vezes. Antes aparecia “O túnel fechou” e era preciso clicar de novo.
 - Se mesmo assim não der, a mensagem explica o que fazer: aguardar um minuto e clicar em “Criar link” de novo.

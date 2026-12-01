@@ -320,17 +320,21 @@
               disabled: !gg.fotos.length,
               onclick: async () => {
                 renderLink(gg, true);
+                // Enquanto o link é criado, o túnel pode cair e subir de novo (novas tentativas);
+                // estado.criandoLink impede que isso redesenhe a tela no meio do caminho.
+                estado.criandoLink = true;
                 const off = seleta.eventos.tunelBaixando((p) => renderLink(gg, true, p));
                 try {
-                  const ng = await seleta.link.criar(gg.id);
-                  renderLink(ng);
-                  atualizarLista();
+                  await seleta.link.criar(gg.id);
                   avisar('Link criado!');
                 } catch (e) {
-                  renderLink(gg);
                   avisar(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'erro');
                 } finally {
                   off();
+                  estado.criandoLink = false;
+                  // Redesenha a galeria inteira com o estado real (link ligado ou não).
+                  if (estado.atual === gg.id) await abrirGaleria(gg.id);
+                  else atualizarLista();
                 }
               },
             })
@@ -730,7 +734,7 @@
     estado.tunel = s;
     atualizarStatusTunel();
     atualizarLista();
-    if (!s.ativo && estado.atual) abrirGaleria(estado.atual);
+    if (!s.ativo && estado.atual && !estado.criandoLink) abrirGaleria(estado.atual);
   });
   seleta.eventos.selecaoNova(({ id }) => {
     atualizarLista();
